@@ -1,0 +1,80 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: #29261e;
+  background: #f7f6f2;
+  font: 14px 'Segoe UI', Arial, sans-serif;
+}
+
+.layout { display: flex; min-height: 100vh; }
+
+aside {
+  width: 215px;
+  flex-shrink: 0;
+  padding: 27px 18px;
+  background: #fff;
+  border-right: 1px solid #eae7dd;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #b28a37;
+  color: #fff;
+}
+.tagline { margin: 6px 0 30px 46px; color: #8d8779; font-size: 11px; }
+
+nav { display: flex; flex-direction: column; gap: 4px; }
+.nav-item {
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #676153;
+  font: inherit;
+  text-align: left;
+}
+.nav-item.active { background: #f8f0db; color: #896619; font-weight: 700; }
+.nav-item:disabled { color: #b5b0a4; cursor: not-allowed; }
+
+main { flex: 1; min-width: 0; max-width: 820px; padding: 32px 36px; }
+h1 { margin: 0 0 6px; font-size: 27px; letter-spacing: -0.5px; }
+h2 { margin: 0; font-size: 16px; }
+.muted { color: #827b6e; line-height: 1.5; }
+
+.card { margin: 20px 0; padding: 22px; background: #fff; border: 1px solid #ebe8df; border-radius: 12px; }
+.card-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.card .muted { margin: 0; }
+
+.badge { padding: 5px 11px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+.badge-connected { background: #eaf5e9; color: #3b7444; }
+.badge-failed { background: #f8ece9; color: #a45b50; }
+.badge-checking { background: #f8f0db; color: #896619; }
+
+.details { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid #eeeae1; }
+.details div { display: flex; justify-content: space-between; margin: 8px 0; color: #716b60; }
+.details dt, .details dd { margin: 0; }
+.details dd { color: #383329; font-weight: 600; }
+
+.actions { display: flex; align-items: center; gap: 14px; }
+.button {
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #ae8737;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+@media (max-width: 700px) {
+  aside { display: none; }
+  main { padding: 20px 16px; }
+}

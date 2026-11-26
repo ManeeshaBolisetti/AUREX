@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mobile estimate - design preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f1efe9; color: #29261e; font-family: "Segoe UI", Arial, sans-serif; }
+    .notice { padding: 12px 20px; background: #efe3be; color: #624d19; text-align: center; font-size: 13px; font-weight: 600; }
+    .intro { margin: 22px 15px 14px; text-align: center; color: #777064; font-size: 13px; line-height: 1.5; }
+    .phone { width: min(390px, calc(100% - 24px)); margin: 0 auto 30px; background: #faf9f5; border: 8px solid #33312c; border-radius: 30px; overflow: hidden; box-shadow: 0 15px 40px #27231724; }
+    header { background: white; border-bottom: 1px solid #ebe8df; padding: 20px 17px 16px; }
+    .top, .row, .heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .brand { color: #8d6a1e; font-size: 12px; font-weight: 700; }
+    .offline { padding: 5px 9px; border-radius: 20px; background: #f7eed7; color: #80621f; font-size: 11px; font-weight: 700; }
+    h1 { margin: 17px 0 5px; font-size: 23px; }
+    h2 { margin: 0; font-size: 15px; }
+    .muted { color: #817a6e; font-size: 12px; line-height: 1.5; }
+    main { padding: 16px; }
+    .card { padding: 16px; margin-bottom: 12px; border: 1px solid #ebe8df; border-radius: 11px; background: white; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 15px; }
+    .field { margin-top: 15px; }
+    label { display: block; margin-bottom: 6px; color: #5e594f; font-size: 12px; font-weight: 600; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #ddd9ce; border-radius: 7px; background: white; color: #39352e; font: inherit; font-size: 13px; }
+    input:disabled, select:disabled { opacity: 1; color: #39352e; -webkit-text-fill-color: #39352e; }
+    .hint { margin-top: 7px; color: #817a6e; font-size: 11px; line-height: 1.5; }
+    .rate-note { margin-top: 9px; padding: 10px; border-radius: 8px; background: #faf6ea; color: #77602c; font-size: 11px; line-height: 1.5; }
+    .switch { padding: 5px 9px; border-radius: 20px; background: #f1efeb; color: #726b60; font-size: 11px; font-weight: 700; }
+    .button { margin: 14px 0; padding: 12px; background: #ae8737; color: white; text-align: center; border-radius: 8px; font-size: 13px; font-weight: 700; }
+    .row { margin-top: 13px; color: #716b60; font-size: 12px; }
+    .row strong { color: #343027; font-weight: 600; }
+    .total { border-top: 1px solid #eeeae1; padding-top: 14px; font-size: 15px; font-weight: 700; }
+    .total strong { color: #896619; }
+    .bottom { display: flex; justify-content: space-around; padding: 15px 10px 20px; border-top: 1px solid #ebe8df; background: white; color: #8a8377; font-size: 12px; }
+    .bottom .active { color: #946f1f; font-weight: 700; }
+    .states { width: min(500px, calc(100% - 30px)); margin: 0 auto 35px; color: #555044; font-size: 13px; line-height: 1.6; }
+    .states h2 { margin-bottom: 8px; }
+    .states div { margin: 7px 0; padding: 10px 13px; background: white; border: 1px solid #e8e4da; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="notice">DESIGN PREVIEW ONLY - Example rates and values. This screen does not calculate or save anything.</div>
+  <p class="intro">Mobile preview: calculate one item, even offline</p>
+  <div class="phone">
+    <header>
+      <div class="top"><span class="brand">GOLD SHOP MANAGER</span><span class="offline">Offline</span></div>
+      <h1>Calculate estimate</h1>
+      <div class="muted">A quick calculation, not an order or invoice.</div>
+    </header>
+    <main>
+      <section class="card">
+        <h2>Metal and weight</h2>
+        <div class="fields">
+          <div><label for="metal">Metal</label><select id="metal" disabled><option>Gold</option></select></div>
+          <div><label for="purity">Purity</label><select id="purity" disabled><option>22K</option></select></div>
+        </div>
+        <div class="field"><label for="weight">Metal weight (grams)</label><input id="weight" value="5.000" disabled></div>
+        <div class="field"><label for="rate">Enter rate per gram (optional)</label><input id="rate" placeholder="Leave blank to use the saved rate" disabled></div>
+        <div class="rate-note">Using last saved 22K gold rate: <strong>Rs. 6,000.00/g</strong><br>Rate date: 25 Nov 2026. A saved rate may be out of date.</div>
+      </section>
+      <section class="card">
+        <h2>Charges and discount</h2>
+        <div class="field"><label for="making">Making charge (%)</label><input id="making" value="10" disabled><div class="hint">Percentage of the metal value.</div></div>
+        <div class="fields">
+          <div><label for="discount-type">Discount type</label><select id="discount-type" disabled><option>Fixed amount</option></select></div>
+          <div><label for="discount">Discount</label><input id="discount" value="0.00" disabled></div>
+        </div>
+        <div class="hint">A fixed amount or percentage can be applied to metal value plus making charges.</div>
+        <div class="heading" style="margin-top: 17px"><div><strong style="font-size: 13px">Optional tax</strong><div class="hint">Rules to be agreed with your accountant.</div></div><span class="switch">Off</span></div>
+      </section>
+      <div class="button">Calculate estimate</div>
+      <section class="card">
+        <h2>Estimate breakdown</h2>
+        <div class="row"><span>Metal: 5.000 g x Rs. 6,000.00</span><strong>Rs. 30,000.00</strong></div>
+        <div class="row"><span>Making charge: 10%</span><strong>Rs. 3,000.00</strong></div>
+        <div class="row"><span>Discount</span><strong>- Rs. 0.00</strong></div>
+        <div class="row"><span>Tax</span><strong>Not applied</strong></div>
+        <div class="row total"><span>Estimated total</span><strong>Rs. 33,000.00</strong></div>
+        <div class="rate-note">Rate used: 22K gold, Rs. 6,000.00/g, dated 25 Nov 2026.</div>
+      </section>
+      <p class="muted">This estimate is not saved. Actual prices and tax depend on the final bill.</p>
+    </main>
+    <div class="bottom"><span>Home</span><span>Stock</span><span class="active">Estimate</span><span>More</span></div>
+  </div>
+  <div class="states">
+    <h2>Other situations to design</h2>
+    <div><strong>No saved matching rate:</strong> Enter a rate to calculate.</div>
+    <div><strong>Invalid weight or rate:</strong> Enter a valid positive number before calculating.</div>
+    <div><strong>Manually entered rate:</strong> Use the entered rate instead of the saved rate and label it as manual.</div>
+    <div><strong>Tax:</strong> The calculation and rate must be configured after the rule is confirmed; do not assume GST.</div>
+  </div>
+</body>
+</html>

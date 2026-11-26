@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mobile order details - design preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f1efe9; color: #29261e; font-family: "Segoe UI", Arial, sans-serif; }
+    .notice { padding: 12px 20px; background: #efe3be; color: #624d19; text-align: center; font-size: 13px; font-weight: 600; }
+    .intro { margin: 22px 15px 14px; text-align: center; color: #777064; font-size: 13px; }
+    .phone { width: min(390px, calc(100% - 24px)); margin: 0 auto 30px; background: #faf9f5; border: 8px solid #33312c; border-radius: 30px; overflow: hidden; box-shadow: 0 15px 40px #27231724; }
+    header { background: white; border-bottom: 1px solid #ebe8df; padding: 20px 19px 16px; }
+    .top { display: flex; justify-content: space-between; align-items: center; }
+    .back { color: #947024; font-weight: 600; font-size: 14px; }
+    .connection { padding: 5px 9px; border-radius: 20px; background: #eaf5e9; color: #3b7444; font-size: 11px; font-weight: 700; }
+    h1 { margin: 18px 0 5px; font-size: 23px; }
+    .muted { color: #888175; font-size: 12px; line-height: 1.5; }
+    main { padding: 16px; }
+    .card { padding: 17px; margin-bottom: 12px; border: 1px solid #ebe8df; border-radius: 12px; background: white; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    h2 { margin: 0; font-size: 15px; }
+    .badge { padding: 6px 10px; border-radius: 20px; background: #faf0d5; color: #8a671b; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .row { display: flex; justify-content: space-between; gap: 16px; margin-top: 13px; color: #777064; font-size: 13px; }
+    .row strong { text-align: right; color: #343027; font-weight: 600; }
+    .item + .item { border-top: 1px solid #eeeae2; margin-top: 15px; padding-top: 15px; }
+    .item-name { font-size: 14px; font-weight: 700; }
+    .item-detail { margin-top: 5px; color: #7d766a; font-size: 12px; }
+    .note { margin-top: 14px; padding: 11px; border-radius: 8px; background: #faf6ea; color: #77602c; font-size: 12px; line-height: 1.5; }
+    .bottom { display: flex; justify-content: space-around; padding: 15px 10px 20px; border-top: 1px solid #ebe8df; background: white; color: #8a8377; font-size: 12px; }
+    .bottom .active { color: #946f1f; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="notice">DESIGN PREVIEW ONLY - Example data. This screen does not connect to the shop or change an order.</div>
+  <p class="intro">Mobile preview: checking an order while connected</p>
+  <div class="phone">
+    <header>
+      <div class="top"><span class="back">&lt; Orders</span><span class="connection">Connected</span></div>
+      <h1>Order details</h1>
+      <div class="muted">Order #ORD-001 &nbsp; | &nbsp; Example data</div>
+    </header>
+    <main>
+      <section class="card">
+        <div class="card-top"><h2>Order status</h2><span class="badge">In progress</span></div>
+        <div class="row"><span>Customer</span><strong>Example customer</strong></div>
+        <div class="row"><span>Expected delivery</span><strong>15 Dec 2026</strong></div>
+      </section>
+      <section class="card">
+        <div class="card-top"><h2>Jewellery items</h2><span class="muted">2 items</span></div>
+        <div class="item" style="margin-top: 16px">
+          <div class="item-name">Gold ring</div>
+          <div class="item-detail">Gold &nbsp; | &nbsp; 22K &nbsp; | &nbsp; Expected 5.000 g &nbsp; | &nbsp; Estimated price</div>
+          <div class="row"><span>Making charges</span><strong>Recorded on order</strong></div>
+        </div>
+        <div class="item">
+          <div class="item-name">Silver bracelet</div>
+          <div class="item-detail">Silver &nbsp; | &nbsp; 925 &nbsp; | &nbsp; Expected 12.000 g &nbsp; | &nbsp; Fixed price</div>
+          <div class="row"><span>Making charges</span><strong>Recorded on order</strong></div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-top"><h2>Price and payment</h2></div>
+        <div class="row"><span>Order amount</span><strong>See saved order</strong></div>
+        <div class="row"><span>Advance paid</span><strong>See payment record</strong></div>
+        <div class="row"><span>Remaining amount</span><strong>See saved order</strong></div>
+        <div class="note">Estimated item prices are not final. The final invoice amount may change.</div>
+      </section>
+      <p class="muted">View only. Book or update orders on the shop computer. Order details require a connection.</p>
+    </main>
+    <div class="bottom"><span>Home</span><span>Stock</span><span class="active">Orders</span><span>More</span></div>
+  </div>
+</body>
+</html>

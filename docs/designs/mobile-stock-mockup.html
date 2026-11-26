@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mobile stock - design preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f1efe9; color: #29261e; font-family: "Segoe UI", Arial, sans-serif; }
+    .notice { padding: 12px 20px; background: #efe3be; color: #624d19; text-align: center; font-size: 13px; font-weight: 600; }
+    .intro { margin: 22px 15px 14px; text-align: center; color: #777064; font-size: 13px; line-height: 1.5; }
+    .phone { width: min(390px, calc(100% - 24px)); margin: 0 auto 30px; background: #faf9f5; border: 8px solid #33312c; border-radius: 30px; overflow: hidden; box-shadow: 0 15px 40px #27231724; }
+    header { background: white; border-bottom: 1px solid #ebe8df; padding: 20px 17px 16px; }
+    .top, .card-top, .section-title, .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .brand { color: #8d6a1e; font-size: 12px; font-weight: 700; }
+    .connected { padding: 5px 9px; border-radius: 20px; background: #eaf5e9; color: #3b7444; font-size: 11px; font-weight: 700; }
+    h1 { margin: 17px 0 5px; font-size: 23px; }
+    .muted { color: #817a6e; font-size: 12px; line-height: 1.5; }
+    main { padding: 16px; }
+    .search { display: flex; gap: 8px; }
+    .search-text { flex: 1; padding: 11px; border: 1px solid #ddd9ce; border-radius: 8px; background: white; color: #8b8579; font-size: 12px; }
+    .scan { padding: 11px 12px; border: 1px solid #c9ab67; border-radius: 8px; background: white; color: #8c691e; font-size: 12px; font-weight: 700; }
+    .filters { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .filter { padding: 7px 9px; border: 1px solid #e3dfd5; border-radius: 20px; background: white; color: #625c51; font-size: 11px; }
+    .section-title { margin: 21px 0 10px; }
+    h2 { margin: 0; font-size: 15px; }
+    .add { padding: 9px 12px; border-radius: 7px; background: #ae8737; color: white; font-size: 12px; font-weight: 700; }
+    .card { padding: 15px; margin-bottom: 10px; border: 1px solid #ebe8df; border-radius: 11px; background: white; }
+    .name { font-size: 14px; font-weight: 700; }
+    .code { margin-top: 4px; color: #8a8377; font-size: 11px; }
+    .badge { padding: 5px 8px; border-radius: 20px; background: #eaf5e9; color: #3b7444; font-size: 10px; font-weight: 700; }
+    .badge.sold { background: #f1efeb; color: #726b60; }
+    .row { margin-top: 12px; font-size: 12px; color: #777064; }
+    .row strong { color: #343027; font-weight: 600; }
+    .card-actions { display: flex; gap: 16px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #f0ede6; color: #8c691e; font-size: 12px; font-weight: 600; }
+    .bottom { display: flex; justify-content: space-around; padding: 15px 10px 20px; border-top: 1px solid #ebe8df; background: white; color: #8a8377; font-size: 12px; }
+    .bottom .active { color: #946f1f; font-weight: 700; }
+    .states { width: min(500px, calc(100% - 30px)); margin: 0 auto 35px; color: #555044; font-size: 13px; line-height: 1.6; }
+    .states h2 { margin-bottom: 8px; }
+    .states div { margin: 7px 0; padding: 10px 13px; background: white; border: 1px solid #e8e4da; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="notice">DESIGN PREVIEW ONLY - Example data. Nothing scans, saves or changes stock.</div>
+  <p class="intro">Mobile preview: view and manage stock while connected</p>
+  <div class="phone">
+    <header>
+      <div class="top"><span class="brand">GOLD SHOP MANAGER</span><span class="connected">Connected</span></div>
+      <h1>Stock</h1>
+      <div class="muted">Search items or scan a barcode.</div>
+    </header>
+    <main>
+      <div class="search"><div class="search-text">Search name or type item code</div><div class="scan">Scan</div></div>
+      <div class="filters"><span class="filter">Metal v</span><span class="filter">Purity v</span><span class="filter">Category v</span><span class="filter">Status v</span></div>
+      <div class="section-title"><h2>Stock items</h2><span class="add">+ Add item</span></div>
+      <section class="card">
+        <div class="card-top"><div><div class="name">Gold ring</div><div class="code">Code: GR001</div></div><span class="badge">Available</span></div>
+        <div class="row"><span>Gold &nbsp; | &nbsp; 22K</span><strong>5.000 g</strong></div>
+        <div class="row"><span>Purchase cost</span><strong>Rs. 30,000.00</strong></div>
+        <div class="card-actions"><span>View details</span><span>Edit</span><span>History</span></div>
+      </section>
+      <section class="card">
+        <div class="card-top"><div><div class="name">Silver bracelet</div><div class="code">Code: SB002</div></div><span class="badge sold">Sold</span></div>
+        <div class="row"><span>Silver &nbsp; | &nbsp; 925</span><strong>12.000 g</strong></div>
+        <div class="row"><span>Purchase cost</span><strong>Rs. 1,500.00</strong></div>
+        <div class="card-actions"><span>View details</span><span>Edit</span><span>History</span></div>
+      </section>
+      <p class="muted">Examples only. Sales and invoices are handled on the computer.</p>
+    </main>
+    <div class="bottom"><span>Home</span><span class="active">Stock</span><span>Orders</span><span>More</span></div>
+  </div>
+  <div class="states">
+    <h2>Other situations to design</h2>
+    <div><strong>No matching items:</strong> No stock found. Try another name, code or filter.</div>
+    <div><strong>Unable to scan:</strong> Check camera permission or lighting, or enter the code manually.</div>
+    <div><strong>Disconnected:</strong> Cannot load or change stock. Reconnect to the shop computer and try again.</div>
+    <div><strong>Barcode not found:</strong> No item matches this code. Check the label or enter the code manually.</div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,36 @@
+const { loadConfig, projectRoot } = require('./config/env');
+const path = require('node:path');
+const { createDatabase } = require('./config/database');
+const { createApp } = require('./app');
+
+const config = loadConfig();
+const db = createDatabase(config.databaseFile);
+// The built computer website (made by "npm run build" in the computer folder).
+const app = createApp(db, { staticDir: path.join(projectRoot, 'computer', 'dist') });
+
+// 0.0.0.0 lets other devices on the shop Wi-Fi reach the backend later.
+const server = app.listen(config.port, '0.0.0.0', (error) => {
+  // Express 5 sends start-up problems (such as "port already in use") to this function.
+  if (error) {
+    if (error.code === 'EADDRINUSE') {
+      console.error(`Port ${config.port} is already in use. Is the backend already running?`);
+    } else {
+      console.error('Could not start the backend:', error.message);
+    }
+    db.destroy().finally(() => process.exit(1));
+    return;
+  }
+
+  console.log(`Backend running on http://localhost:${config.port}`);
+  console.log(`Database file: ${config.databaseFile}`);
+});
+
+// Close the database cleanly when the server is stopped (Ctrl+C).
+function shutdown() {
+  server.close(async () => {
+    await db.destroy();
+    process.exit(0);
+  });
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

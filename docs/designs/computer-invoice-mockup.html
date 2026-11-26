@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Computer invoice - design preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f7f6f2; color: #29261e; font: 14px "Segoe UI", Arial, sans-serif; }
+    .notice { padding: 11px 24px; background: #efe3be; color: #624d19; text-align: center; font-weight: 600; }
+    .layout { display: flex; min-height: calc(100vh - 40px); }
+    aside { width: 215px; flex-shrink: 0; padding: 27px 18px; background: white; border-right: 1px solid #eae7dd; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; }
+    .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #b28a37; color: white; }
+    .tagline { margin: 6px 0 35px 46px; color: #8d8779; font-size: 11px; }
+    .nav-label { margin: 0 10px 12px; color: #a09a8d; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+    .nav-item { padding: 12px; margin: 4px 0; color: #676153; border-radius: 8px; }
+    .nav-item.active { background: #f8f0db; color: #896619; font-weight: 700; }
+    main { flex: 1; min-width: 0; padding: 24px 36px 48px; }
+    .top, .card-heading, .row, .item-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .top { color: #827b6e; padding-bottom: 25px; }
+    .staff { padding: 9px 13px; border: 1px solid #e8e4da; border-radius: 9px; background: white; color: #575044; }
+    h1 { margin: 7px 0; font-size: 27px; letter-spacing: -.5px; }
+    h2 { margin: 0; font-size: 16px; }
+    .subtitle { margin: 0 0 24px; color: #827b6e; }
+    .content { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 20px; align-items: start; max-width: 1400px; }
+    .card { margin-bottom: 18px; padding: 22px; background: white; border: 1px solid #ebe8df; border-radius: 12px; }
+    .card-heading { align-items: start; margin-bottom: 17px; }
+    .hint { margin: 5px 0 0; color: #817a6e; font-size: 12px; line-height: 1.5; }
+    .link { color: #97721f; font-weight: 600; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    label { display: block; margin-bottom: 7px; color: #5e594f; font-size: 12px; font-weight: 600; }
+    input, select { width: 100%; padding: 10px 11px; border: 1px solid #ddd9ce; border-radius: 7px; background: white; color: #39352e; font: inherit; }
+    input:disabled, select:disabled { opacity: 1; color: #39352e; -webkit-text-fill-color: #39352e; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+    .outline { padding: 9px 12px; border: 1px solid #d5bd85; border-radius: 7px; color: #8c691e; font-size: 12px; font-weight: 600; }
+    .item { margin-top: 14px; padding: 15px; background: #fdfcf9; border: 1px solid #ede9de; border-radius: 9px; }
+    .item-header { margin-bottom: 13px; font-size: 13px; font-weight: 700; }
+    .badge { padding: 5px 8px; background: #f8f0db; border-radius: 15px; color: #896619; font-size: 11px; font-weight: 600; }
+    .row { margin: 13px 0; color: #716b60; font-size: 13px; }
+    .row strong { color: #383329; white-space: nowrap; }
+    .total { border-top: 1px solid #eeeae1; padding-top: 14px; color: #29261e; font-weight: 700; }
+    .note { padding: 12px; border-radius: 8px; background: #faf6ea; color: #77602c; font-size: 12px; line-height: 1.5; }
+    .button { margin-top: 14px; padding: 12px; background: #ae8737; color: white; text-align: center; border-radius: 8px; font-weight: 700; }
+    .secondary { display: block; padding: 13px 0 0; text-align: center; color: #777064; }
+    .states { max-width: 1400px; color: #777064; font-size: 12px; line-height: 1.7; }
+    @media (max-width: 1050px) { .content { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) { aside { display: none; } main { padding: 20px 16px; } .fields, .fields.three { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="notice">DESIGN PREVIEW ONLY - Example data. This screen does not generate invoices, record payments or print.</div>
+  <div class="layout">
+    <aside aria-label="Example navigation">
+      <div class="brand"><div class="brand-mark">G</div><span>Gold Shop</span></div>
+      <div class="tagline">SHOP MANAGER</div>
+      <div class="nav-label">MAIN MENU</div>
+      <div class="nav-item">Dashboard</div><div class="nav-item">Stock</div><div class="nav-item">Orders</div>
+      <div class="nav-item">Estimates</div><div class="nav-item active">Invoices</div><div class="nav-item">Customers</div>
+      <div class="nav-item">Payments</div><div class="nav-item">Reports</div>
+    </aside>
+    <main>
+      <div class="top"><span>Invoices &nbsp; / &nbsp; New invoice</span><span class="staff">Signed in: Staff member</span></div>
+      <h1>Create an invoice</h1>
+      <p class="subtitle">Add items and review the amounts before generating the invoice.</p>
+      <div class="content">
+        <div>
+          <section class="card">
+            <div class="card-heading"><div><h2>Customer</h2><p class="hint">A customer is required for every invoice.</p></div><span class="link">+ Add new customer</span></div>
+            <label for="customer">Search by name or mobile number</label><input id="customer" value="Example customer - 98765 43210" disabled>
+          </section>
+          <section class="card">
+            <div class="card-heading"><div><h2>Items to bill</h2><p class="hint">Combine finished orders and available stock on one invoice.</p></div></div>
+            <label for="find-item">Find stock by item name or code</label><input id="find-item" placeholder="Search or type an item code" disabled>
+            <div class="actions"><span class="outline">Scan barcode</span><span class="outline">+ Add stock item</span><span class="outline">+ Add customer's order</span></div>
+            <div class="item">
+              <div class="item-header"><span>Gold ring</span><span class="badge">Finished order - estimated price</span></div>
+              <div class="fields three">
+                <div><label for="gold-weight">Actual metal weight</label><input id="gold-weight" value="5.000 g" disabled></div>
+                <div><label for="gold-rate">22K gold rate per gram</label><input id="gold-rate" value="Rs. 6,000.00" disabled></div>
+                <div><label for="gold-making">Making charge</label><input id="gold-making" value="10%" disabled></div>
+              </div>
+              <p class="hint">Example latest rate dated 25 Nov 2026; staff may enter an agreed rate. Item amount: Rs. 33,000.00.</p>
+            </div>
+            <div class="item">
+              <div class="item-header"><span>Silver bracelet - SB002</span><span class="badge">Stock item</span></div>
+              <div class="fields three">
+                <div><label for="silver-weight">Metal weight</label><input id="silver-weight" value="10.000 g" disabled></div>
+                <div><label for="silver-rate">925 silver rate per gram</label><input id="silver-rate" value="Rs. 100.00" disabled></div>
+                <div><label for="silver-making">Making charge</label><input id="silver-making" value="10%" disabled></div>
+              </div>
+              <p class="hint">Example latest rate dated 25 Nov 2026; staff may enter an agreed rate. Item amount: Rs. 1,100.00.</p>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-heading"><div><h2>Discount, tax and credits</h2><p class="hint">Apply the amounts relevant to this customer.</p></div></div>
+            <div class="fields">
+              <div><label for="discount">Discount</label><input id="discount" value="Rs. 1,000.00" disabled></div>
+              <div><label for="tax">Optional tax</label><select id="tax" disabled><option>Off</option></select></div>
+              <div><label for="exchange">Old-gold exchange credit</label><input id="exchange" value="Rs. 5,000.00" disabled></div>
+              <div><label for="advance">Order advance applied</label><input id="advance" value="Rs. 3,000.00" disabled></div>
+            </div>
+            <p class="hint">Tax rules must be confirmed with your accountant. Exchange and advance amounts must refer to the relevant records.</p>
+          </section>
+          <section class="card">
+            <div class="card-heading"><div><h2>Payment received now</h2><p class="hint">A partial payment is allowed; the rest remains outstanding.</p></div></div>
+            <div class="fields">
+              <div><label for="payment">Amount received</label><input id="payment" value="Rs. 10,000.00" disabled></div>
+              <div><label for="method">Payment method</label><select id="method" disabled><option>UPI</option></select></div>
+            </div>
+            <p class="hint">Payment methods: cash, UPI or bank transfer.</p>
+          </section>
+        </div>
+        <div>
+          <section class="card">
+            <h2>Invoice summary</h2>
+            <p class="hint">Example values for review.</p>
+            <div class="row"><span>Items total</span><strong>Rs. 34,100.00</strong></div>
+            <div class="row"><span>Discount</span><strong>- Rs. 1,000.00</strong></div>
+            <div class="row"><span>Tax</span><strong>Not applied</strong></div>
+            <div class="row total"><span>Invoice total</span><strong>Rs. 33,100.00</strong></div>
+            <div class="row"><span>Old-gold credit</span><strong>- Rs. 5,000.00</strong></div>
+            <div class="row"><span>Order advance</span><strong>- Rs. 3,000.00</strong></div>
+            <div class="row"><span>Received now</span><strong>- Rs. 10,000.00</strong></div>
+            <div class="row total"><span>Remaining balance</span><strong>Rs. 15,100.00</strong></div>
+            <div class="note">Review the invoice before generating it. The server assigns the invoice number; the generated invoice can then be printed.</div>
+            <div class="button">Preview invoice</div><span class="secondary">Cancel</span>
+          </section>
+        </div>
+      </div>
+      <div class="states"><strong>Other situations to design:</strong> item already sold; barcode not found; incomplete customer or payment details; invalid weight or rate; stale rate; invoice generation or printer error. The finished system must show an error instead of silently completing the sale.</div>
+    </main>
+  </div>
+</body>
+</html>

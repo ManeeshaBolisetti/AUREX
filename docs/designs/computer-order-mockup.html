@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order booking - design preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #29261e; background: #f7f6f2; font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; }
+    .notice { padding: 11px 24px; background: #efe3be; color: #624d19; text-align: center; font-weight: 600; }
+    .layout { display: flex; min-height: calc(100vh - 40px); }
+    aside { width: 215px; flex-shrink: 0; padding: 27px 18px; background: #fff; border-right: 1px solid #eae7dd; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; }
+    .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #b28a37; color: white; }
+    .tagline { margin: 6px 0 35px 46px; color: #8d8779; font-size: 11px; }
+    .nav-label { margin: 0 10px 12px; color: #a09a8d; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+    .nav-item { padding: 12px; margin: 4px 0; color: #676153; border-radius: 8px; }
+    .nav-item.active { background: #f8f0db; color: #896619; font-weight: 700; }
+    main { flex: 1; min-width: 0; padding: 24px 36px 48px; }
+    .top { display: flex; justify-content: space-between; align-items: center; color: #827b6e; padding-bottom: 25px; }
+    .staff { padding: 9px 13px; border: 1px solid #e8e4da; border-radius: 9px; background: white; color: #575044; }
+    h1 { margin: 7px 0; font-size: 27px; letter-spacing: -.5px; }
+    .subtitle { margin: 0 0 24px; color: #827b6e; }
+    .content { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; max-width: 1400px; }
+    .card { margin-bottom: 18px; padding: 22px; background: #fff; border: 1px solid #ebe8df; border-radius: 12px; }
+    .card-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 20px; }
+    h2 { margin: 0; font-size: 16px; }
+    .hint { margin: 5px 0 0; color: #8b8579; font-size: 12px; line-height: 1.5; }
+    .link { color: #97721f; font-weight: 600; white-space: nowrap; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    label { display: block; margin-bottom: 7px; color: #5e594f; font-size: 12px; font-weight: 600; }
+    input, select { width: 100%; padding: 10px 11px; border: 1px solid #ddd9ce; border-radius: 7px; background: #fff; color: #39352e; font: inherit; }
+    input:disabled, select:disabled { opacity: 1; color: #39352e; -webkit-text-fill-color: #39352e; }
+    .example { color: #8b8579; font-size: 12px; margin-top: 6px; }
+    .item-title { display: flex; justify-content: space-between; align-items: center; margin: 0 0 16px; font-weight: 700; }
+    .item-box { border: 1px solid #ede9de; background: #fdfcf9; padding: 17px; border-radius: 9px; margin-bottom: 15px; }
+    .item-box .fields + .fields { margin-top: 15px; }
+    .remove { color: #a45b50; font-size: 12px; font-weight: 400; }
+    .outline { display: inline-block; padding: 10px 14px; border: 1px solid #c9ab67; border-radius: 7px; color: #8c691e; font-weight: 600; }
+    .summary-line { display: flex; justify-content: space-between; gap: 10px; margin: 15px 0; color: #716b60; }
+    .summary-line strong { color: #383329; }
+    .total { border-top: 1px solid #eeeae1; padding-top: 16px; font-weight: 700; color: #29261e; }
+    .note { padding: 13px; border-radius: 8px; background: #faf6ea; color: #77602c; font-size: 12px; line-height: 1.5; }
+    .button { margin-top: 18px; padding: 12px; background: #ae8737; color: white; text-align: center; border-radius: 8px; font-weight: 700; }
+    .secondary { display: block; padding: 13px 0 0; text-align: center; color: #777064; }
+    .footer-note { color: #8b8579; font-size: 12px; line-height: 1.5; }
+    @media (max-width: 1000px) { .content { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) { aside { display: none; } main { padding: 20px 16px; } .fields, .fields.three { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="notice">DESIGN PREVIEW ONLY - Example data. Buttons and fields do not save or change anything.</div>
+  <div class="layout">
+    <aside aria-label="Example navigation">
+      <div class="brand"><div class="brand-mark">G</div><span>Gold Shop</span></div>
+      <div class="tagline">SHOP MANAGER</div>
+      <div class="nav-label">MAIN MENU</div>
+      <div class="nav-item">Dashboard</div>
+      <div class="nav-item">Stock</div>
+      <div class="nav-item active">Orders</div>
+      <div class="nav-item">Estimates</div>
+      <div class="nav-item">Invoices</div>
+      <div class="nav-item">Customers</div>
+      <div class="nav-item">Payments</div>
+      <div class="nav-item">Reports</div>
+    </aside>
+    <main>
+      <div class="top"><span>Orders &nbsp; / &nbsp; New order</span><span class="staff">Signed in: Staff member</span></div>
+      <h1>Book a new order</h1>
+      <p class="subtitle">Enter the customer's requirements and review them before saving.</p>
+      <div class="content">
+        <div>
+          <section class="card">
+            <div class="card-heading"><div><h2>Customer</h2><p class="hint">Find a customer or add a new one.</p></div><span class="link">+ Add new customer</span></div>
+            <label for="customer">Customer name or mobile number</label>
+            <input id="customer" value="Example customer - 98765 43210" disabled>
+          </section>
+          <section class="card">
+            <div class="card-heading"><div><h2>Jewellery items</h2><p class="hint">One order can contain more than one item.</p></div></div>
+            <div class="item-box">
+              <div class="item-title"><span>Item 1</span><span class="remove">Remove item</span></div>
+              <div class="fields">
+                <div><label for="description">Item type and description</label><input id="description" value="Gold ring" disabled></div>
+                <div><label for="metal">Metal</label><select id="metal" disabled><option>Gold</option></select></div>
+              </div>
+              <div class="fields three">
+                <div><label for="purity">Purity</label><select id="purity" disabled><option>22K</option></select></div>
+                <div><label for="weight">Expected weight (grams)</label><input id="weight" value="5.000" disabled></div>
+                <div><label for="making">Making charges</label><input id="making" value="To be entered" disabled></div>
+              </div>
+              <div class="fields">
+                <div><label for="price-type">This item's price type</label><select id="price-type" disabled><option>Estimated price</option></select></div>
+                <div><label for="price">This item's amount</label><input id="price" value="Enter amount" disabled></div>
+              </div>
+              <p class="hint">Each item can have a fixed price or an estimated price.</p>
+            </div>
+            <div class="outline">+ Add another item</div>
+          </section>
+          <section class="card">
+            <div class="card-heading"><div><h2>Delivery</h2><p class="hint">Set the expected delivery date for this order.</p></div></div>
+            <div class="fields">
+              <div><label for="delivery">Expected delivery date</label><input id="delivery" value="Select date" disabled></div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-heading"><div><h2>Advance payment</h2><p class="hint">Optional: record an advance received at booking.</p></div></div>
+            <div class="fields">
+              <div><label for="advance">Advance amount</label><input id="advance" value="Optional" disabled></div>
+              <div><label for="method">Payment method</label><select id="method" disabled><option>Select if paid</option></select></div>
+            </div>
+          </section>
+        </div>
+        <div>
+          <section class="card">
+            <h2>Order summary</h2>
+            <p class="hint">Review before booking.</p>
+            <div class="summary-line"><span>Customer</span><strong>Example customer</strong></div>
+            <div class="summary-line"><span>Items</span><strong>1</strong></div>
+            <div class="summary-line"><span>Item pricing</span><strong>Set per item</strong></div>
+            <div class="summary-line"><span>Order amount</span><strong>Not entered</strong></div>
+            <div class="summary-line"><span>Advance</span><strong>Not entered</strong></div>
+            <div class="summary-line total"><span>Remaining amount</span><strong>Not available</strong></div>
+            <div class="note">Estimated item prices are not final. Delivery requires an invoice.</div>
+            <div class="button">Review and book order</div>
+            <span class="secondary">Cancel</span>
+          </section>
+          <p class="footer-note">The finished system would check required details and save the order on the shop computer. This preview is not connected to the system.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
