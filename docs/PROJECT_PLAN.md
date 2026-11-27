@@ -88,8 +88,8 @@ These are simple starting layouts, not final visual designs.
 ## 5. Phases (we do one at a time; you confirm each)
 1. Architecture, folders and software checks (done)
 2. Backend + SQLite on the PC (done)
-3. Computer browser and mobile app skeletons (built and tested; waiting for your manual check in docs/tests/phase-3.md)
-4. Database tables and migrations
+3. Computer browser and mobile app skeletons (done)
+4. Database tables and migrations (built and tested; waiting for your manual check in docs/tests/phase-4.md)
 5. Login and user accounts
 6. Mobile rate cache, online stock safety, and basic backup/restore foundation
 7. Metal rates

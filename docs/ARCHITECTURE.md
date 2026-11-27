@@ -27,13 +27,16 @@ shopify/
   backend/             Node + Express API
     src/
       config/          env + database connection
+      db/              shared migration helpers and database protection rules
       middleware/      auth, validation, error handling
       routes/          one file per module (stock, sales, ...)
+      scripts/         small commands such as db:tables
       services/        business logic (billing, profit, stock)
       utils/           money/weight helpers
-    migrations/        Knex migration files
-    seeds/             fake test data
+    migrations/        Knex migration files (the database tables)
+    seeds/             fake test data (none yet)
     tests/
+    knexfile.js        settings for the migration commands
     .env               secrets (never in git)
   computer/            browser interface (React + Vite); the backend serves its build
   mobile/              Expo app
@@ -47,25 +50,27 @@ shopify/
 
 ## 3. Database tables (SQLite, central)
 
-**Standard columns on every table:** `id` (UUID stored as text), `branch_id`, `created_at`, `updated_at`, `created_by`, `version`, plus `idempotency_key` on synced tables. Online stock requests also need safe retry and concurrency handling.
+The built design (31 tables, one view, protection rules) is explained table by table in [DATABASE.md](./DATABASE.md). The tables are created by Knex migrations in `backend/migrations/`.
+
+**Standard columns on every table (except `branches`):** `id` (UUID stored as text), `branch_id`, `created_at`, `updated_at`, `created_by`, `version`, plus `idempotency_key` on tables where records are created. Online stock requests also need safe retry and concurrency handling.
 
 | Area | Tables |
 |---|---|
-| Setup | `branches`, `users`, `settings`, `metal_types`, `purities`, `categories`, `making_charge_rules`, `tax_settings` (optional) |
+| Setup | `branches`, `users`, `settings`, `metal_types`, `purities`, `categories`, `tax_settings` (optional, empty and off), `document_sequences` (INV/ORD/EST numbers) |
 | Rates | `metal_rates` (append-only history) |
-| Stock | `items` (per piece), `stock_pools` (bulk/old metal by weight), `stock_movements` (add, sell, remove, return, transfer, adjust, reversal) |
+| Stock | `items` (per piece), `stock_pools` (bulk/old metal by weight), `stock_movements` (add, sell, remove, return, transfer, adjust, reversal), `making_charge_rules` |
 | People | `customers`, `suppliers` |
-| Sales | `estimates` (saved on computer), `invoices`, `invoice_items` (snapshot of rate, making method/rate, weights), `invoice_sequences` |
+| Sales | `estimates` and `estimate_items` (saved on computer), `invoices`, `invoice_items` (snapshot of rate, making method/rate, weights), view `invoice_balances` |
 | Old gold | `old_gold_exchanges`, `old_gold_ledger` (testing, valuation, processing status) |
 | Orders | `orders`, `order_items` (individual fixed or estimated prices), `order_status_history` |
 | Money | `payments` (linked to customer/supplier/invoice/order, refunds included), `purchases`, `purchase_items`, `expenses`, `expense_categories` |
-| Control | `audit_logs` (insert-only), `backups_history`, plus operation tracking as needed for safe retries |
+| Control | `audit_logs` (insert-only), `backups_history` |
 
 Key relationships: order -> order_items; invoice -> invoice_items -> items/stock_pools, and an invoice can be linked to an order; payment -> invoice/order/purchase; stock_movements point to items or pools; every row -> branch. Delivery requires an invoice. Cancellation does not automatically refund an advance; staff decide separately whether and how much to refund.
 
-Money is stored as integer paise and weights as integer milligrams (SQLite has no exact decimal type); percentages and rates are integers too. Nothing completed is deleted; use reversal rows.
+Money is stored as integer paise and weights as integer milligrams (SQLite has no exact decimal type); percentages (basis points) and rates are integers too, and the database rejects decimals. Nothing completed is deleted; use reversal rows.
 
-SQLite notes: foreign keys must be switched on for every connection; use WAL mode and transactions; only the backend process writes to the file; audit tables are protected by triggers that block updates and deletes; backups use SQLite's safe backup method while the app is running; the file stays on the PC's local disk, never on a network share.
+SQLite notes: foreign keys must be switched on for every connection; use WAL mode and transactions; only the backend process writes to the file; history tables (audit, stock movements, rates, payments, invoice lines) are protected by triggers that block updates and deletes, and every other table blocks deletes and requires `version` to go up by exactly 1 on each change; backups use SQLite's safe backup method while the app is running; the file stays on the PC's local disk, never on a network share.
 
 ## 4. Mobile access and offline calculations
 

@@ -4,7 +4,7 @@ A planned jewellery shop system for AUREX: staff will use a browser on approved 
 
 ## Current status
 
-Phase 3 is built: the **backend** (Phase 2) now also serves a **computer website**, and there is a starter **mobile app**. Both only check the connection to the backend and database; shop features arrive in later phases. The screen previews are examples only and do not save data.
+Phase 4 is built: the **database** has all its tables (31), starter data (Main branch, AUREX, gold and silver purities, expense categories) and protection rules, created by migrations. Nothing uses the tables yet; shop screens arrive in later phases. The screen previews are examples only and do not save data.
 
 ## What is needed
 
@@ -53,11 +53,26 @@ In PowerShell (first time only: `npm.cmd install` and `Copy-Item .env.example .e
 cd C:\Users\Maneesha\Desktop\Learnings\shopify\backend
 npm.cmd install
 Copy-Item .env.example .env
+npm.cmd run migrate
 npm.cmd test
 npm.cmd start
 ```
 
 Then open `http://localhost:3000/health`; you should see `"status":"ok"`. Press `Ctrl+C` to stop. See the [Phase 2 manual checklist](./docs/tests/phase-2.md) for each step, what to expect and what to do if it fails.
+
+## Database commands
+
+Run these in the `backend` folder:
+
+| Command | What it does |
+|---|---|
+| `npm.cmd run migrate` | Builds or updates the database tables (safe to run again) |
+| `npm.cmd run migrate:status` | Shows which migrations have run |
+| `npm.cmd run db:tables` | Lists every table with its row count |
+| `npm.cmd run migrate:undo` | Undoes the last batch of migrations |
+| `npm.cmd run migrate:undo-all` | Undoes everything. **Erases all data; never use once real shop data exists.** |
+
+See [docs/DATABASE.md](./docs/DATABASE.md) for what each table is for and the [Phase 4 manual checklist](./docs/tests/phase-4.md).
 
 ## Run the computer website
 
@@ -93,7 +108,7 @@ Later phases will add shop features. Do not enter real shop data until backup/re
 
 ## Project folders
 
-- `backend/`: the API (`/health`, the SQLite connection, and serving the computer website). It will validate requests and be the only code that opens the database.
+- `backend/`: the API (`/health`, the SQLite connection, serving the computer website) and the database migrations. It will validate requests and be the only code that opens the database.
 - `computer/`: the browser interface for the shop computer (React + Vite).
 - `mobile/`: the Android-first app (Expo + React Navigation).
 - `database/`: the SQLite database file (created automatically, not in Git) and notes.

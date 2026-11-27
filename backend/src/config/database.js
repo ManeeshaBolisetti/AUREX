@@ -2,12 +2,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const knex = require('knex');
 
-// Opens the SQLite file through Knex. Every connection gets the safety settings
-// our data rules require.
-function createDatabase(databaseFile) {
-  fs.mkdirSync(path.dirname(databaseFile), { recursive: true });
-
-  return knex({
+// Knex settings. Every connection gets the safety settings our data rules require.
+// The migration commands (knexfile.js) and the running app both use this.
+function knexConfig(databaseFile) {
+  return {
     client: 'better-sqlite3',
     connection: { filename: databaseFile },
     useNullAsDefault: true,
@@ -22,7 +20,15 @@ function createDatabase(databaseFile) {
         done(null, connection);
       },
     },
-  });
+    migrations: { directory: path.resolve(__dirname, '..', '..', 'migrations') },
+    seeds: { directory: path.resolve(__dirname, '..', '..', 'seeds') },
+  };
 }
 
-module.exports = { createDatabase };
+// Opens the SQLite file through Knex.
+function createDatabase(databaseFile) {
+  fs.mkdirSync(path.dirname(databaseFile), { recursive: true });
+  return knex(knexConfig(databaseFile));
+}
+
+module.exports = { createDatabase, knexConfig };

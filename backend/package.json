@@ -7,7 +7,12 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
-    "test": "node --test \"tests/**/*.test.js\""
+    "test": "node --test \"tests/**/*.test.js\"",
+    "migrate": "node --env-file-if-exists=.env node_modules/knex/bin/cli.js migrate:latest",
+    "migrate:status": "node --env-file-if-exists=.env node_modules/knex/bin/cli.js migrate:list",
+    "migrate:undo": "node --env-file-if-exists=.env node_modules/knex/bin/cli.js migrate:rollback",
+    "migrate:undo-all": "node --env-file-if-exists=.env node_modules/knex/bin/cli.js migrate:rollback --all",
+    "db:tables": "node --env-file-if-exists=.env src/scripts/listTables.js"
   },
   "license": "UNLICENSED",
   "type": "commonjs",

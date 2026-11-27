@@ -6,7 +6,7 @@ Each phase is done only when: it runs, tests pass (real output), the user confir
 
 Database decision (26 November 2026): SQLite replaces PostgreSQL because administrator access is not available to install a database server.
 
-Phase 1 and Phase 2 are done (user confirmed on 26 November 2026). Phase 3 is built and automated tests pass; it is waiting for the user's manual check in `docs/tests/phase-3.md`. Do not start Phase 4 until the user confirms Phase 3.
+Phase 1, Phase 2 and Phase 3 are done (user confirmed on 26 November 2026). Phase 4 is built and automated tests pass; it is waiting for the user's manual check in `docs/tests/phase-4.md`. Do not start Phase 5 until the user confirms Phase 4.
 
 | # | Phase | Done when |
 |---|-------|-----------|

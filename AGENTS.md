@@ -32,7 +32,8 @@ Include a "break it on purpose" step (wrong password, offline mode, duplicate su
 ## Non-negotiable data rules
 - Money and weights (SQLite has no exact decimal type): store money as integer paise and weight as integer milligrams (3 decimal places of a gram). Percentages and rates use integers too (e.g. basis points). Never JS floats for money; define and test one rounding rule.
 - SQLite rules: enable foreign keys on every connection, use WAL mode, use transactions for every multi-step change, and take backups with SQLite's safe backup method, not by copying the file while it is in use.
-- Every table: UUID `id` (stored as text), `branch_id`, `created_at`, `updated_at` (UTC text), `version`, `created_by`. Synced tables also need a client-generated `idempotency_key`.
+- Every table (except `branches`, which is the branch itself): UUID `id` (stored as text), `branch_id`, `created_at`, `updated_at` (UTC text), `version`, `created_by`. Synced tables also need a client-generated `idempotency_key`. `created_by` is empty only for the `system` user and the first branch. `version` must rise by exactly 1 on every update.
+- The database enforces history rules itself with triggers: append-only tables (audit, stock movements, rates, payments, invoice lines, order status history, old gold ledger) cannot be changed or deleted; all other tables cannot be deleted; an issued invoice cannot change; an order can be delivered only after an issued invoice exists. Migrations live in `backend/migrations/`; see `docs/DATABASE.md`.
 - Never hard-delete business records (stock, invoices, payments). Use reversal/adjustment/cancel records.
 - Historical rates, making charges and invoice values are snapshotted and never change retroactively.
 - Every important change writes an audit log row. Normal users cannot edit or delete audit rows; enforce this with database triggers that block updates and deletes on the audit table.
