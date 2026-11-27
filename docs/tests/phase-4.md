@@ -2,6 +2,8 @@
 
 **What we built:** the whole database design (31 tables, a view, and 91 protection rules) as **migrations**, plus starter data: the Main branch, a system user, the shop name AUREX, gold and silver purities, and expense categories. See [DATABASE.md](../DATABASE.md) for what every table is for.
 
+> **Updated in Phase 5:** Phase 5 added 4 more tables and 11 more protection rules. Once Phase 5 is applied, the numbers in the steps below become **37 tables** (35 plus Knex's 2 internal ones), **102** protection rules, and **12** completed migrations; the backend tests count is **51**. After `migrate:undo-all`, `migrate` rebuilds all of it.
+
 Open Windows PowerShell and go to the backend folder first:
 
 ```powershell

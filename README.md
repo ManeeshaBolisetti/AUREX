@@ -4,7 +4,7 @@ A planned jewellery shop system for AUREX: staff will use a browser on approved 
 
 ## Current status
 
-Phase 4 is built: the **database** has all its tables (31), starter data (Main branch, AUREX, gold and silver purities, expense categories) and protection rules, created by migrations. Nothing uses the tables yet; shop screens arrive in later phases. The screen previews are examples only and do not save data.
+Phase 5 is built: **sign-in and separate accounts** on both the computer website and the phone app, sessions that expire, protection against password guessing, staff management, and the **approved computer** rule for computer-only work. The first account is made with a command on the shop PC (see "Sign-in and accounts" below). Shop features such as stock and orders arrive in later phases; the screen previews are examples only and do not save data.
 
 ## What is needed
 
@@ -74,6 +74,18 @@ Run these in the `backend` folder:
 
 See [docs/DATABASE.md](./docs/DATABASE.md) for what each table is for and the [Phase 4 manual checklist](./docs/tests/phase-4.md).
 
+## Sign-in and accounts
+
+Run these on the **shop PC**, in the `backend` folder (after `npm.cmd run migrate`):
+
+| Command | What it does |
+|---|---|
+| `npm.cmd run setup:first-user` | Creates the very first account (it asks for a username, name and password; the password shows only as `*` characters) and prints a one-time code to approve this computer. Does nothing if an account already exists. |
+| `npm.cmd run device:code -- <username>` | Makes a new one-time code to approve a computer, for example after the shop PC was replaced. |
+| `npm.cmd run user:reset-password -- <username>` | Sets a new temporary password for someone who forgot theirs and nobody can sign in. They must choose their own at the next sign-in. |
+
+After the first account exists: start the backend, open `http://localhost:3000`, sign in, open **Computers** (or **Staff**) and enter the code to approve this computer. Then use **Staff** to add everyone else. See the [Phase 5 manual checklist](./docs/tests/phase-5.md). Passwords, sign-in tokens and computer keys are never stored in plain text. **Shop Wi-Fi still uses plain HTTP**, so do not use real passwords you reuse elsewhere until that risk is dealt with.
+
 ## Run the computer website
 
 The backend serves the website, so build it first and then start the backend:
@@ -96,9 +108,9 @@ npm.cmd install
 npx.cmd expo start --android
 ```
 
-This opens the app in the Android emulator. In **Settings** enter `10.0.2.2:3000` (the emulator's name for this PC) and tap **Save and test**. On a real phone, install Expo Go, join the shop Wi-Fi, scan the QR code, and enter `<PC Wi-Fi address>:3000`; Windows Firewall may block this without administrator access. Run its tests with `npm.cmd test`.
+This opens the app in the Android emulator. On the sign-in screen, tap **Set shop computer address** and enter `10.0.2.2:3000` (the emulator's name for this PC), then sign in with an account from the Staff page. On a real phone, install Expo Go, join the shop Wi-Fi, scan the QR code, and enter `<PC Wi-Fi address>:3000`; Windows Firewall may block this without administrator access. Run its tests with `npm.cmd test`.
 
-See the [Phase 3 manual checklist](./docs/tests/phase-3.md) for every step, what to expect and what to do if it fails.
+See the [Phase 3 manual checklist](./docs/tests/phase-3.md) and [Phase 5 manual checklist](./docs/tests/phase-5.md) for every step, what to expect and what to do if it fails.
 
 Known notice: `npm audit` reports 3 moderate findings in `minimatch`, used inside Expo's build tools (not by the app at run time). The suggested fix downgrades Expo to a very old version, so it is not applied. Revisit when Expo releases an update.
 
@@ -108,7 +120,7 @@ Later phases will add shop features. Do not enter real shop data until backup/re
 
 ## Project folders
 
-- `backend/`: the API (`/health`, the SQLite connection, serving the computer website) and the database migrations. It will validate requests and be the only code that opens the database.
+- `backend/`: the API (`/health`, sign-in, staff and approved computers, the SQLite connection, serving the computer website) and the database migrations. It validates requests and is the only code that opens the database.
 - `computer/`: the browser interface for the shop computer (React + Vite).
 - `mobile/`: the Android-first app (Expo + React Navigation).
 - `database/`: the SQLite database file (created automatically, not in Git) and notes.

@@ -620,7 +620,16 @@ Main navigation:
 
 All users have equal business permissions, but individual accounts must remain separate.
 
-Computer-only operations must be enforced by the backend for approved computers and laptops, not merely by hiding mobile buttons or trusting the device type reported by a client. Agree the device-approval design before implementation.
+Computer-only operations must be enforced by the backend for approved computers and laptops, not merely by hiding mobile buttons or trusting the device type reported by a client.
+
+Decided in Phase 5:
+
+- A computer is approved by entering a one-time pairing code (made on an approved computer, or by a command on the shop PC). Its browser then holds a secret key that the backend checks on every computer-only request. A computer can be switched off at any time.
+- Passwords are stored only as scrypt hashes. Session tokens, computer keys and pairing codes are stored only as hashes. None of them, nor any password, may appear in the audit history.
+- Passwords must be 8 to 128 characters and different from the username. 10 wrong passwords in a row lock a username for 5 minutes.
+- A shop computer is signed out after 8 hours without activity (24 hours at most); a phone stays signed in for up to 30 days.
+- Anyone signed in on an approved computer can add staff, reset passwords and switch people on or off. A password set or reset by someone else must be changed at the next sign-in. Changing a password ends that person's other sign-ins.
+- The first account, and recovery when no approved computer or sign-in is available, use commands run on the shop PC.
 
 Shop Wi-Fi HTTPS is declined for now. Plain HTTP does not encrypt passwords or business data on that network; revisit this risk before using real data. Tailscale protects remote connections but does not automatically protect ordinary direct Wi-Fi traffic.
 

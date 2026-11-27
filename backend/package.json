@@ -12,7 +12,10 @@
     "migrate:status": "node --env-file-if-exists=.env node_modules/knex/bin/cli.js migrate:list",
     "migrate:undo": "node --env-file-if-exists=.env node_modules/knex/bin/cli.js migrate:rollback",
     "migrate:undo-all": "node --env-file-if-exists=.env node_modules/knex/bin/cli.js migrate:rollback --all",
-    "db:tables": "node --env-file-if-exists=.env src/scripts/listTables.js"
+    "db:tables": "node --env-file-if-exists=.env src/scripts/listTables.js",
+    "setup:first-user": "node --env-file-if-exists=.env src/scripts/createFirstUser.js",
+    "device:code": "node --env-file-if-exists=.env src/scripts/createPairingCode.js",
+    "user:reset-password": "node --env-file-if-exists=.env src/scripts/resetPassword.js"
   },
   "license": "UNLICENSED",
   "type": "commonjs",
@@ -22,6 +25,7 @@
   "dependencies": {
     "better-sqlite3": "^13.2.0",
     "express": "^5.3.0",
-    "knex": "^3.3.0"
+    "knex": "^3.3.0",
+    "zod": "^4.6.7"
   }
 }

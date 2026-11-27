@@ -89,8 +89,8 @@ These are simple starting layouts, not final visual designs.
 1. Architecture, folders and software checks (done)
 2. Backend + SQLite on the PC (done)
 3. Computer browser and mobile app skeletons (done)
-4. Database tables and migrations (built and tested; waiting for your manual check in docs/tests/phase-4.md)
-5. Login and user accounts
+4. Database tables and migrations (done)
+5. Login and user accounts (built and tested; waiting for your manual check in docs/tests/phase-5.md)
 6. Mobile rate cache, online stock safety, and basic backup/restore foundation
 7. Metal rates
 8. Stock
@@ -124,7 +124,8 @@ These are simple starting layouts, not final visual designs.
 ## 8. Risks to know about
 - The shop PC is the only active server. If it is off, phones and other computers cannot access live records until the server is restored elsewhere; phones can still calculate estimates using a manually entered or last saved matching rate.
 - The external backup copy depends on the drive being connected and should be checked. Backups and GitHub code are different: GitHub does not restore shop data.
-- Shop Wi-Fi connections are currently planned without HTTPS at your request. Plain HTTP does not encrypt passwords or business data on that network. Revisit this risk before using real data.
+- Shop Wi-Fi connections are currently planned without HTTPS at your request. Plain HTTP does not encrypt passwords or business data on that network, so a password or sign-in token could be captured by someone on the same Wi-Fi. Stored passwords are protected; traffic is not. Revisit this risk before using real data.
+- If every approved computer is lost, a new one is approved with a command on the shop PC (`device:code`). That works only if you can still use the shop PC itself.
 - SQLite allows one writer at a time. That is fine for 3–4 staff through one backend, but all access must go through the backend, and the file must never be shared or opened by two programs for editing.
 - Tailscale on Windows normally needs administrator access to install; check this before Phase 16.
 - Online stock changes need concurrency checks so two users cannot silently overwrite one another.

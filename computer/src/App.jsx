@@ -1,48 +1,21 @@
-import { useEffect, useState } from 'react'
-import { fetchHealth } from './api/health'
-import StatusCard from './components/StatusCard'
+import { useState } from 'react'
+import { AuthProvider } from './auth/AuthProvider'
+import { useAuth } from './auth/useAuth'
+import LoginPage from './pages/LoginPage'
+import ChangePasswordPage from './pages/ChangePasswordPage'
+import DashboardPage from './pages/DashboardPage'
+import StaffPage from './pages/StaffPage'
+import ComputersPage from './pages/ComputersPage'
 
-// Pages planned for later phases are shown but switched off.
-const pages = ['Dashboard', 'Stock', 'Orders', 'Estimates', 'Invoices', 'Customers', 'Payments', 'Reports']
+// Pages that work now, and pages planned for later phases (shown but switched off).
+const livePages = ['Dashboard', 'Staff', 'Computers']
+const laterPages = ['Stock', 'Orders', 'Estimates', 'Invoices', 'Customers', 'Payments', 'Reports']
 
-const CHECKING = { kind: 'checking', message: 'Contacting the backend...', details: null, checkedAt: null }
-
-// Turns the backend's answer into what the screen shows.
-function describeHealth(result) {
-  if (!result.connected) {
-    return { kind: 'failed', message: result.message, details: null, checkedAt: new Date() }
-  }
-  return {
-    kind: 'connected',
-    message: 'The backend and its database are working.',
-    details: [
-      ['Database', 'SQLite'],
-      ['SQLite version', result.info.sqliteVersion],
-      ['Foreign keys', result.info.foreignKeys ? 'On' : 'Off'],
-    ],
-    checkedAt: new Date(),
-  }
-}
-
-export default function App() {
-  const [state, setState] = useState(CHECKING)
-  // Changing this number makes the effect below ask the backend again.
-  const [checkNumber, setCheckNumber] = useState(0)
-
-  useEffect(() => {
-    let stillShown = true
-    fetchHealth().then((result) => {
-      if (stillShown) setState(describeHealth(result))
-    })
-    return () => {
-      stillShown = false
-    }
-  }, [checkNumber])
-
-  function checkAgain() {
-    setState(CHECKING)
-    setCheckNumber((number) => number + 1)
-  }
+// Everything a signed-in person sees. It only exists while someone is signed in, so each new
+// sign-in starts on the Dashboard and never shows the previous person's page.
+function Workspace() {
+  const { user, logout } = useAuth()
+  const [page, setPage] = useState('Dashboard')
 
   return (
     <div className="layout">
@@ -53,27 +26,66 @@ export default function App() {
         </div>
         <div className="tagline">SHOP MANAGER</div>
         <nav aria-label="Main menu">
-          {pages.map((page) => (
-            <button key={page} type="button" className={page === 'Dashboard' ? 'nav-item active' : 'nav-item'} disabled={page !== 'Dashboard'}>
-              {page}
+          {livePages.map((name) => (
+            <button key={name} type="button" className={name === page ? 'nav-item active' : 'nav-item'} onClick={() => setPage(name)}>
+              {name}
+            </button>
+          ))}
+          {laterPages.map((name) => (
+            <button key={name} type="button" className="nav-item" disabled>
+              {name}
             </button>
           ))}
         </nav>
+        <div className="account">
+          <div className="account-name">{user.displayName}</div>
+          <button type="button" className="link-button" onClick={() => setPage('Account')}>Change password</button>
+          <button type="button" className="link-button" onClick={logout}>Sign out</button>
+        </div>
       </aside>
 
       <main>
-        <h1>Dashboard</h1>
-        <p className="muted">Phase 3 starter: checks the connection to the backend. Shop figures arrive in later phases.</p>
-
-        <StatusCard kind={state.kind} title="Backend and database" message={state.message} details={state.details} />
-
-        <div className="actions">
-          <button type="button" className="button" onClick={checkAgain} disabled={state.kind === 'checking'}>
-            Check again
-          </button>
-          {state.checkedAt && <span className="muted">Last checked: {state.checkedAt.toLocaleTimeString()}</span>}
-        </div>
+        {page === 'Dashboard' && <DashboardPage />}
+        {page === 'Staff' && <StaffPage />}
+        {page === 'Computers' && <ComputersPage />}
+        {page === 'Account' && (
+          <>
+            <h1>Account</h1>
+            <p className="muted">Signed in as {user.displayName} ({user.username}).</p>
+            <ChangePasswordPage />
+          </>
+        )}
       </main>
     </div>
+  )
+}
+
+function Shell() {
+  const { status, user, refresh } = useAuth()
+
+  if (status === 'loading') return <p className="screen-message">Loading...</p>
+
+  if (status === 'unreachable') {
+    return (
+      <div className="login-screen">
+        <section className="card login-card">
+          <h1>Cannot reach the shop computer</h1>
+          <p className="muted">Check that the backend is running, then try again.</p>
+          <button type="button" className="button" onClick={refresh}>Try again</button>
+        </section>
+      </div>
+    )
+  }
+
+  if (status === 'signedOut') return <LoginPage />
+  if (user.mustChangePassword) return <ChangePasswordPage forced />
+  return <Workspace />
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
   )
 }

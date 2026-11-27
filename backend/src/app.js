@@ -1,13 +1,38 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
+const { defaultAuthConfig } = require('./config/auth');
+const { createAuthService } = require('./auth/authService');
+const { createUserService } = require('./auth/userService');
+const { createDeviceService } = require('./auth/deviceService');
+const { createAuthMiddleware } = require('./middleware/auth');
+const { authRoutes } = require('./routes/auth');
+const { userRoutes } = require('./routes/users');
+const { deviceRoutes } = require('./routes/devices');
+const { HttpError } = require('./utils/httpError');
 
 // Builds the Express app. The database is passed in so tests can use their own.
 // If "staticDir" has a built website in it (index.html), the app also serves that website.
-function createApp(db, { staticDir } = {}) {
+// "auth" can override the login settings in config/auth.js (tests use this).
+function createApp(db, { staticDir, auth: authOverrides } = {}) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json());
+
+  const config = { ...defaultAuthConfig, ...authOverrides };
+  const auth = createAuthService(db, config);
+  const users = createUserService(db, config);
+  const devices = createDeviceService(db, config);
+  const middleware = createAuthMiddleware({ auth, devices });
+
+  // Basic browser protections, and no saving of API answers (they can contain private data).
+  app.use((req, res, next) => {
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('X-Frame-Options', 'DENY');
+    res.set('Referrer-Policy', 'no-referrer');
+    if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
+    next();
+  });
+  app.use(express.json({ limit: '100kb' }));
 
   app.get('/health', async (req, res) => {
     try {
@@ -33,13 +58,17 @@ function createApp(db, { staticDir } = {}) {
     }
   });
 
+  app.use('/api/auth', authRoutes({ auth, devices, config, middleware }));
+  app.use('/api/users', userRoutes({ users, middleware }));
+  app.use('/api/devices', deviceRoutes({ devices, middleware }));
+
   const indexFile = staticDir && path.join(staticDir, 'index.html');
   if (indexFile && fs.existsSync(indexFile)) {
     app.use(express.static(staticDir));
-    // Any other page address in the browser gets the website itself.
+    // Any other page address in the browser gets the website itself (but never for /api/ addresses).
     app.use((req, res, next) => {
       const wantsPage = (req.headers.accept || '').includes('text/html');
-      if (req.method === 'GET' && wantsPage) {
+      if (req.method === 'GET' && wantsPage && !req.path.startsWith('/api/')) {
         res.sendFile(indexFile);
       } else {
         next();
@@ -51,8 +80,18 @@ function createApp(db, { staticDir } = {}) {
     res.status(404).json({ error: 'Not found' });
   });
 
-  // Never send internal error details to the client.
+  // Known problems get their own message and status. Anything else is logged here and the
+  // client only sees a general message, never internal details.
   app.use((error, req, res, next) => {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ error: error.message, ...error.extra });
+    }
+    if (error.type === 'entity.parse.failed') {
+      return res.status(400).json({ error: 'The request was not valid JSON.' });
+    }
+    if (error.type === 'entity.too.large') {
+      return res.status(413).json({ error: 'The request is too large.' });
+    }
     console.error(error);
     res.status(500).json({ error: 'Something went wrong' });
   });

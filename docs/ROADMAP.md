@@ -6,7 +6,7 @@ Each phase is done only when: it runs, tests pass (real output), the user confir
 
 Database decision (26 November 2026): SQLite replaces PostgreSQL because administrator access is not available to install a database server.
 
-Phase 1, Phase 2 and Phase 3 are done (user confirmed on 26 November 2026). Phase 4 is built and automated tests pass; it is waiting for the user's manual check in `docs/tests/phase-4.md`. Do not start Phase 5 until the user confirms Phase 4.
+Phase 1, 2, 3 and 4 are done (user confirmed). Phase 5 is built and automated tests pass; it is waiting for the user's manual check in `docs/tests/phase-5.md`. Do not start Phase 6 until the user confirms Phase 5.
 
 | # | Phase | Done when |
 |---|-------|-----------|
@@ -14,7 +14,7 @@ Phase 1, Phase 2 and Phase 3 are done (user confirmed on 26 November 2026). Phas
 | 2 | Backend + SQLite on the PC | `GET /health` returns OK and connects to the database |
 | 3 | Computer browser and mobile app skeletons | Computer interface opens; app opens on phone and calls `/health` over shop Wi-Fi |
 | 4 | Database design + Knex migrations (with required metadata) | Migrations run up and down cleanly |
-| 5 | Authentication, separate user accounts and approved-computer access | Login works, wrong password fails, session expires; backend enforces computer-only operations using an approved-device design agreed before implementation |
+| 5 | Authentication, separate user accounts and approved-computer access | Login works, wrong password fails and locks after 10 tries, sessions expire (8 hours idle on a computer, 30 days on a phone); the backend refuses computer-only work without an approved computer key; computers are approved by one-time code; staff can be added, reset and switched off; everything is in the audit history |
 | 6 | Mobile rate cache, online stock safety, and basic backup/restore | Cached rates support offline calculation; retries and conflicting online changes are handled safely; daily PC backup, external-drive copy and restore are tested before real business data is entered |
 | 7 | Rates (manual daily, history) | Last-known rate for each metal and purity is shown with its date; important changes create audit records |
 | 8 | Stock (per-piece + pooled/old metal, history, reversals) | Computer and connected mobile stock changes work; concurrent changes are checked; sales remain tied to computer invoicing |

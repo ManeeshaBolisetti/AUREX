@@ -1,6 +1,6 @@
-# Database design (Phase 4)
+# Database design (Phases 4 and 5)
 
-This explains every table in the SQLite database, how they connect, and which rules the database enforces by itself. The tables are created by the migration files in `backend/migrations/`. A **migration** is a small script that builds part of the database and also knows how to undo itself.
+This explains every table in the SQLite database, how they connect, and which rules the database enforces by itself. The tables are created by the migration files in `backend/migrations/`. A **migration** is a small script that builds part of the database and also knows how to undo itself. Phase 4 built the main design (31 tables); Phase 5 added four login tables (35 in total).
 
 Nothing here is a business calculation yet: Phase 4 only builds the storage and its safety rules.
 
@@ -87,6 +87,16 @@ Nothing here is a business calculation yet: Phase 4 only builds the storage and 
 | `audit_logs` | Who did what and when, with the data before and after. Never edited or deleted. |
 | `backups_history` | Every backup: when, how big, whether it was checked, and whether it reached the external drive. |
 
+### Logins (added in Phase 5)
+| Table | What it holds |
+|---|---|
+| `sessions` | One row per sign-in on a computer or phone: when it was last used, when it expires, and whether it was ended. Only a one-way fingerprint (hash) of the sign-in token is saved, never the token. |
+| `devices` | Approved shop computers. Only a hash of each computer's secret key is saved. A computer is switched off by recording when and by whom, never deleted. |
+| `device_pairing_codes` | One-time codes used to approve a computer. Each works once and expires after 10 minutes. Only a hash of the code is saved. |
+| `login_attempts` | Every sign-in attempt, good or bad (never the password). Used to lock a username after 10 wrong passwords in a row. Never edited or deleted. |
+
+Phase 5 also changed `users`: a new column `must_change_password` (set when someone else sets or resets a password), and a database rule that makes usernames unique ignoring upper/lower case. Usernames are always saved in lower case.
+
 ## 3. How the main tables connect
 
 ```text
@@ -105,7 +115,7 @@ customers --< old_gold_exchanges --< old_gold_ledger
 
 These are small checks and "triggers" inside the database, so a bug in the app cannot break them:
 
-- **Append-only (never changed or deleted):** `audit_logs`, `stock_movements`, `metal_rates`, `order_status_history`, `old_gold_ledger`, `payments`, `invoice_items`.
+- **Append-only (never changed or deleted):** `audit_logs`, `stock_movements`, `metal_rates`, `order_status_history`, `old_gold_ledger`, `payments`, `invoice_items`, `login_attempts`.
 - **Never deleted, every edit raises `version` by exactly 1:** every other table. A row's id, creator and creation time can never change.
 - **An issued invoice is frozen.** Its numbers, customer and date can never change. It can only be cancelled (with a reason), and a cancelled invoice can never be reopened.
 - **An order** cannot start as `delivered`, can be `delivered` only after an issued invoice exists for it, and cannot change after it is delivered or cancelled.
@@ -120,3 +130,4 @@ These are small checks and "triggers" inside the database, so a bug in the app c
 - **Rounding rule for calculations** (for example 10% of Rs. 30,000.00 and weights that give fractions of a paisa) is not decided yet. We will decide it, and test it, in the first phase that does calculations (Phase 7 or 10).
 - Sync tables from the earlier offline design (`sync_operations`, `sync_conflicts`) are not needed because mobile does not save offline changes.
 - Backup creation and restore (using SQLite's safe backup method) is built in Phase 6, as the roadmap says; this phase only creates the `backups_history` table.
+- Old sessions, used pairing codes and login attempts are kept, not deleted. They are small; a clean-up that archives very old rows can be added later if needed.

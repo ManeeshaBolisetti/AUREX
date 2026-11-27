@@ -37,6 +37,8 @@ Include a "break it on purpose" step (wrong password, offline mode, duplicate su
 - Never hard-delete business records (stock, invoices, payments). Use reversal/adjustment/cancel records.
 - Historical rates, making charges and invoice values are snapshotted and never change retroactively.
 - Every important change writes an audit log row. Normal users cannot edit or delete audit rows; enforce this with database triggers that block updates and deletes on the audit table.
+- Passwords are stored only as scrypt hashes; session tokens, computer keys and pairing codes only as hashes. Never put any of them, or a password, in an audit row, a log or an API answer. Usernames are stored in lower case.
+- Computer-only actions (orders, invoices, payments, staff and computer management) must use `requireLogin()` and `requireApprovedComputer` in the backend; never rely on hidden buttons or on what the app says about its device.
 - Server is the source of truth. Detect sync conflicts; never silently overwrite stock, payments or bills.
 - Do not assume GST/tax rules. Tax stays optional and configurable.
 - No DB passwords or secrets in the mobile app or in git (use `.env`, listed in `.gitignore`).

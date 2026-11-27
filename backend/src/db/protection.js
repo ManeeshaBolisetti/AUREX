@@ -108,4 +108,25 @@ async function removeProtection(knex) {
   for (const name of names) await knex.raw(`drop trigger if exists ${name}`);
 }
 
-module.exports = { APPEND_ONLY_TABLES, NO_DELETE_TABLES, ALL_PROTECTED_TABLES, addProtection, removeProtection };
+// The same protection for tables added by later migrations. Each migration passes its own
+// table lists, so an older migration never depends on tables that did not exist yet.
+async function protectTables(knex, { appendOnly = [], noDelete = [] }) {
+  for (const table of appendOnly) {
+    await knex.raw(trigger(`${table}_no_update`, 'before', 'update', table, null, `${table} rows cannot be changed. Add a new row to correct a mistake.`));
+    await knex.raw(trigger(`${table}_no_delete`, 'before', 'delete', table, null, `${table} rows cannot be deleted.`));
+  }
+  for (const table of noDelete) {
+    await knex.raw(trigger(`${table}_no_delete`, 'before', 'delete', table, null, `${table} rows cannot be deleted. Mark them inactive or cancelled instead.`));
+    await knex.raw(trigger(`${table}_version_step`, 'before', 'update', table, 'new.version <> old.version + 1', `Every change to ${table} must raise version by exactly 1. Someone else may have changed this row.`));
+    await knex.raw(trigger(`${table}_fixed_origin`, 'before', 'update', table, 'new.id <> old.id or new.created_at <> old.created_at or new.created_by is not old.created_by', `The id, creation time and creator of a ${table} row cannot be changed.`));
+  }
+}
+
+async function unprotectTables(knex, { appendOnly = [], noDelete = [] }) {
+  const names = [];
+  for (const table of appendOnly) names.push(`${table}_no_update`, `${table}_no_delete`);
+  for (const table of noDelete) names.push(`${table}_no_delete`, `${table}_version_step`, `${table}_fixed_origin`);
+  for (const name of names) await knex.raw(`drop trigger if exists ${name}`);
+}
+
+module.exports = { APPEND_ONLY_TABLES, NO_DELETE_TABLES, ALL_PROTECTED_TABLES, addProtection, removeProtection, protectTables, unprotectTables };

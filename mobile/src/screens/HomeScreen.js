@@ -7,11 +7,13 @@ import PermissionHelp from '../components/PermissionHelp';
 import StatusCard from '../components/StatusCard';
 import { checkShopConnection } from '../api/shopConnection';
 import { requestLocalNetworkAccess } from '../api/localNetwork';
+import { useAuth } from '../context/AuthContext';
 import { useServerAddress } from '../context/ServerAddressContext';
 import { colors } from '../theme/colors';
 
 export default function HomeScreen({ navigation }) {
   const { address, loaded } = useServerAddress();
+  const { user } = useAuth();
   const [state, setState] = useState({ kind: 'checking', message: '', checkedAt: null, needsPermission: false });
 
   const runCheck = useCallback(async () => {
@@ -48,7 +50,7 @@ export default function HomeScreen({ navigation }) {
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.brand}>AUREX</Text>
         <Text style={styles.heading}>Shop Manager</Text>
-        <Text style={styles.subheading}>Phase 3 starter app: checks the connection to the shop computer.</Text>
+        <Text style={styles.subheading}>Signed in as {user.displayName}.</Text>
 
         <StatusCard kind={state.kind} title="Shop computer" message={state.message}>
           {state.needsPermission && <PermissionHelp onAllow={allowAccess} busy={state.kind === 'checking'} />}
@@ -66,7 +68,7 @@ export default function HomeScreen({ navigation }) {
         </View>
 
         <Text style={styles.note}>
-          Records and stock are not saved on this phone. They appear only while connected to the shop computer.
+          Records and stock are not saved on this phone. They appear only while connected to the shop computer. Orders, invoices, payments and staff are managed on the shop computer.
         </Text>
       </ScrollView>
     </SafeAreaView>

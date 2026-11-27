@@ -6,6 +6,8 @@
 
 Open Windows PowerShell. Paths are inside `C:\Users\Maneesha\Desktop\Learnings\shopify`.
 
+> **Updated in Phase 5:** the website and the phone app now ask you to sign in first (see the [Phase 5 checklist](./phase-5.md)). The steps below were written for Phase 3, so they only work as written before you create an account; use them as a guide to the connection checks. The phone's shop address is now set on its sign-in screen.
+
 ## Part A: computer website
 
 1. **Do:** Install and build the website (first time only for `install`):

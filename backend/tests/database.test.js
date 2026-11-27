@@ -4,8 +4,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createDatabase } = require('../src/config/database');
-const { ALL_PROTECTED_TABLES } = require('../src/db/protection');
 const { setupDatabase } = require('./helpers/database');
+
+const TABLE_COUNT = 35;
 
 const STANDARD_COLUMNS = ['id', 'branch_id', 'created_at', 'updated_at', 'version', 'created_by'];
 
@@ -24,8 +25,8 @@ test('migrations create the tables, run down cleanly, and run up again', async (
 
   await db.migrate.latest();
   const tables = await listTables(db);
-  assert.equal(tables.length, 31);
-  for (const name of ['branches', 'users', 'items', 'stock_movements', 'invoices', 'invoice_items', 'payments', 'audit_logs', 'orders', 'old_gold_ledger']) {
+  assert.equal(tables.length, TABLE_COUNT);
+  for (const name of ['branches', 'users', 'items', 'stock_movements', 'invoices', 'invoice_items', 'payments', 'audit_logs', 'orders', 'old_gold_ledger', 'sessions', 'devices', 'device_pairing_codes', 'login_attempts']) {
     assert.ok(tables.includes(name), `missing table ${name}`);
   }
 
@@ -35,7 +36,7 @@ test('migrations create the tables, run down cleanly, and run up again', async (
   assert.deepEqual(leftovers, []);
 
   await db.migrate.latest();
-  assert.equal((await listTables(db)).length, 31);
+  assert.equal((await listTables(db)).length, TABLE_COUNT);
 });
 
 test('every table except branches has the standard columns, and every table is protected from deletion', async (t) => {
@@ -50,7 +51,7 @@ test('every table except branches has the standard columns, and every table is p
     }
   }
 
-  assert.deepEqual([...ALL_PROTECTED_TABLES].sort(), tables);
+  // Every table (not just the first ones) must refuse deletes.
   const triggers = (await db.raw("select name from sqlite_master where type = 'trigger'")).map((row) => row.name);
   for (const table of tables) {
     assert.ok(triggers.includes(`${table}_no_delete`), `${table} has no delete protection`);

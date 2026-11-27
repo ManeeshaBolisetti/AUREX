@@ -26,13 +26,14 @@ shopify/
   docs/                SPEC.md, ROADMAP.md, ARCHITECTURE.md
   backend/             Node + Express API
     src/
-      config/          env + database connection
+      auth/            passwords, tokens, login and session logic, staff and approved-computer logic
+      config/          env, database connection, login settings
       db/              shared migration helpers and database protection rules
-      middleware/      auth, validation, error handling
-      routes/          one file per module (stock, sales, ...)
-      scripts/         small commands such as db:tables
-      services/        business logic (billing, profit, stock)
-      utils/           money/weight helpers
+      middleware/      requireLogin and requireApprovedComputer
+      routes/          one file per module (auth, users, devices, later stock, sales, ...)
+      scripts/         server commands: db:tables, setup:first-user, device:code, user:reset-password
+      services/        shared logic (audit writing now; billing, profit, stock later)
+      utils/           shared helpers (errors; money/weight later)
     migrations/        Knex migration files (the database tables)
     seeds/             fake test data (none yet)
     tests/
@@ -50,7 +51,7 @@ shopify/
 
 ## 3. Database tables (SQLite, central)
 
-The built design (31 tables, one view, protection rules) is explained table by table in [DATABASE.md](./DATABASE.md). The tables are created by Knex migrations in `backend/migrations/`.
+The built design (35 tables, one view, protection rules) is explained table by table in [DATABASE.md](./DATABASE.md). The tables are created by Knex migrations in `backend/migrations/`.
 
 **Standard columns on every table (except `branches`):** `id` (UUID stored as text), `branch_id`, `created_at`, `updated_at`, `created_by`, `version`, plus `idempotency_key` on tables where records are created. Online stock requests also need safe retry and concurrency handling.
 
@@ -65,6 +66,7 @@ The built design (31 tables, one view, protection rules) is explained table by t
 | Orders | `orders`, `order_items` (individual fixed or estimated prices), `order_status_history` |
 | Money | `payments` (linked to customer/supplier/invoice/order, refunds included), `purchases`, `purchase_items`, `expenses`, `expense_categories` |
 | Control | `audit_logs` (insert-only), `backups_history` |
+| Logins | `sessions`, `devices` (approved computers), `device_pairing_codes`, `login_attempts` |
 
 Key relationships: order -> order_items; invoice -> invoice_items -> items/stock_pools, and an invoice can be linked to an order; payment -> invoice/order/purchase; stock_movements point to items or pools; every row -> branch. Delivery requires an invoice. Cancellation does not automatically refund an advance; staff decide separately whether and how much to refund.
 
@@ -85,9 +87,35 @@ SQLite notes: foreign keys must be switched on for every connection; use WAL mod
 - Each business feature records important changes and the responsible user as it is built, starting with the first business records. Normal users cannot edit or delete audit entries.
 - Before entering real business data, set up daily automatic backups to a folder on the shop PC and an automatic external-drive copy, with an alert if the drive is missing or copying fails. Test restoring a backup to a fresh database. Provide manual backup and verification too.
 - GitHub stores application code and instructions, not database backups, business records or secrets. If the shop PC fails, another computer needs the application, database and a restored external backup to become the server.
-- The backend must enforce computer-only operations for approved computers; hiding buttons or trusting a client-reported device type is not sufficient. Agree the device-approval mechanism before implementation.
+- The backend enforces computer-only operations itself, using the approved-computer design in section 6 below. Hiding buttons or trusting what an app says about its device type is never enough.
 
-## 6. Windows software checklist
+## 6. Logins and approved computers (Phase 5)
+
+**Who is signing in.** Every person has their own account. Passwords are stored only as scrypt hashes (a slow one-way scramble built into Node.js). A sign-in gives the app a long random token. The token is sent with every request in an `Authorization: Bearer ...` header; the database keeps only its SHA-256 fingerprint, so a copy of the database does not give anyone a working sign-in.
+
+| Setting | Value |
+|---|---|
+| Computer session | Ends after 8 hours without activity, and after 24 hours in total |
+| Phone session | Up to 30 days |
+| Minimum password length | 8 characters (maximum 128); must differ from the username |
+| Wrong-password lock | 10 wrong passwords in a row lock that username for 5 minutes (a correct sign-in restarts the count). Works the same for usernames that do not exist, so answers never reveal real names. |
+| Passwords set by someone else | The person must choose their own at the next sign-in; nothing else works until then |
+| Changing or resetting a password | Ends that person's other sign-ins |
+
+All of these numbers live in `backend/src/config/auth.js`. The website keeps its token and computer key in the browser's local storage; the phone keeps its token in the phone's secure storage (`expo-secure-store`). Passwords are never saved on either.
+
+**Which computer is being used.** A computer is "approved" when its browser holds a secret computer key that the backend recognises. To approve a computer:
+1. Someone on an approved computer (Computers page) or the server PC (`npm.cmd run device:code -- username`) creates a one-time pairing code. It works once and expires in 10 minutes.
+2. On the computer to approve, the person signs in and enters the code once. The backend saves a hash of a new random key and gives the key to that browser, once.
+3. From then on the browser sends the key in an `X-Device-Key` header. A computer is switched off from the Computers page and stops working immediately.
+
+**Where it is enforced.** Routes use two checks: `requireLogin()` (a valid session) and `requireApprovedComputer` (a valid, switched-on computer key). Staff management and computer management already use both; later phases use them for orders, invoices, payments and other business changes. The phone has no computer key, so the backend refuses computer-only work from the phone even though it is signed in. The first account and recovery codes come from commands on the shop PC, because running a command there is what proves you control that PC.
+
+**Recorded in the audit history:** sign-ins, failed sign-ins for real usernames, locks, sign-outs, password changes and resets, people added, switched on or off, pairing codes made, computers approved and switched off. Passwords, tokens, keys and codes never appear in the audit history or any table.
+
+**Known limit.** Shop Wi-Fi uses plain HTTP (HTTPS was declined), so a person on the same Wi-Fi who can capture network traffic could read a password or a sign-in token while it is being sent. The hashing above protects stored data, not traffic. Revisit this before using real data.
+
+## 7. Windows software checklist
 
 | Software | Status on your PC | Needed for |
 |---|---|---|
