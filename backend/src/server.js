@@ -2,11 +2,16 @@ const { loadConfig, projectRoot } = require('./config/env');
 const path = require('node:path');
 const { createDatabase } = require('./config/database');
 const { createApp } = require('./app');
+const { createBackupScheduler } = require('./backup/scheduler');
 
 const config = loadConfig();
 const db = createDatabase(config.databaseFile);
 // The built computer website (made by "npm run build" in the computer folder).
-const app = createApp(db, { staticDir: path.join(projectRoot, 'computer', 'dist') });
+const app = createApp(db, {
+  staticDir: path.join(projectRoot, 'computer', 'dist'),
+  backup: { databaseFile: config.databaseFile, backupDir: config.backupDir, externalDir: config.backupExternalDir },
+});
+const scheduler = createBackupScheduler({ service: app.locals.backups, db, time: config.backupTime });
 
 // 0.0.0.0 lets other devices on the shop Wi-Fi reach the backend later.
 const server = app.listen(config.port, '0.0.0.0', (error) => {
@@ -23,10 +28,13 @@ const server = app.listen(config.port, '0.0.0.0', (error) => {
 
   console.log(`Backend running on http://localhost:${config.port}`);
   console.log(`Database file: ${config.databaseFile}`);
+  console.log(`Daily backup: ${config.backupTime} to ${config.backupDir}${config.backupExternalDir ? `, then copied to ${config.backupExternalDir}` : ' (no external drive folder set)'}`);
+  scheduler.start();
 });
 
 // Close the database cleanly when the server is stopped (Ctrl+C).
 function shutdown() {
+  scheduler.stop();
   server.close(async () => {
     await db.destroy();
     process.exit(0);

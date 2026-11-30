@@ -9,12 +9,19 @@ const { createAuthMiddleware } = require('./middleware/auth');
 const { authRoutes } = require('./routes/auth');
 const { userRoutes } = require('./routes/users');
 const { deviceRoutes } = require('./routes/devices');
+const { rateRoutes } = require('./routes/rates');
+const { stockRoutes } = require('./routes/stock');
+const { backupRoutes } = require('./routes/backups');
+const { createStockService } = require('./services/stock');
+const { createBackupService } = require('./backup/backupService');
 const { HttpError } = require('./utils/httpError');
 
 // Builds the Express app. The database is passed in so tests can use their own.
 // If "staticDir" has a built website in it (index.html), the app also serves that website.
 // "auth" can override the login settings in config/auth.js (tests use this).
-function createApp(db, { staticDir, auth: authOverrides } = {}) {
+// "backup" holds { databaseFile, backupDir, externalDir }. It switches on the backup routes and
+// returns the backup service as app.locals.backups, which server.js uses for the daily backup.
+function createApp(db, { staticDir, auth: authOverrides, backup } = {}) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -23,6 +30,7 @@ function createApp(db, { staticDir, auth: authOverrides } = {}) {
   const users = createUserService(db, config);
   const devices = createDeviceService(db, config);
   const middleware = createAuthMiddleware({ auth, devices });
+  const stock = createStockService(db, { clock: config.clock });
 
   // Basic browser protections, and no saving of API answers (they can contain private data).
   app.use((req, res, next) => {
@@ -61,6 +69,13 @@ function createApp(db, { staticDir, auth: authOverrides } = {}) {
   app.use('/api/auth', authRoutes({ auth, devices, config, middleware }));
   app.use('/api/users', userRoutes({ users, middleware }));
   app.use('/api/devices', deviceRoutes({ devices, middleware }));
+  app.use('/api/rates', rateRoutes({ db, middleware, clock: config.clock }));
+  app.use('/api/stock', stockRoutes({ stock, middleware }));
+  if (backup) {
+    const backups = createBackupService(db, { ...backup, clock: config.clock });
+    app.locals.backups = backups;
+    app.use('/api/backups', backupRoutes({ backups, middleware }));
+  }
 
   const indexFile = staticDir && path.join(staticDir, 'index.html');
   if (indexFile && fs.existsSync(indexFile)) {

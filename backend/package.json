@@ -15,7 +15,12 @@
     "db:tables": "node --env-file-if-exists=.env src/scripts/listTables.js",
     "setup:first-user": "node --env-file-if-exists=.env src/scripts/createFirstUser.js",
     "device:code": "node --env-file-if-exists=.env src/scripts/createPairingCode.js",
-    "user:reset-password": "node --env-file-if-exists=.env src/scripts/resetPassword.js"
+    "user:reset-password": "node --env-file-if-exists=.env src/scripts/resetPassword.js",
+    "rate:add": "node --env-file-if-exists=.env src/scripts/addRate.js",
+    "pool:add": "node --env-file-if-exists=.env src/scripts/addStockPool.js",
+    "backup:now": "node --env-file-if-exists=.env src/scripts/backupNow.js",
+    "backup:verify": "node --env-file-if-exists=.env src/scripts/verifyBackup.js",
+    "backup:restore": "node --env-file-if-exists=.env src/scripts/restoreBackup.js"
   },
   "license": "UNLICENSED",
   "type": "commonjs",

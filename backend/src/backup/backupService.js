@@ -1,0 +1,188 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { randomUUID } = require('node:crypto');
+const Database = require('better-sqlite3');
+const { writeAudit } = require('../services/audit');
+
+const HOUR = 60 * 60 * 1000;
+
+// 20261127-020000 in the PC's own time, used in backup file names.
+function fileStamp(date) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
+}
+
+function fileHash(file) {
+  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+}
+
+// Checks that a backup file is a healthy copy of the shop database. Returns { ok, problem }.
+// "integrity_check" is SQLite's own self-test; the other checks make sure the file really holds
+// shop data (and not an empty or unrelated database).
+function verifyBackupFile(file) {
+  let backup;
+  try {
+    backup = new Database(file, { readonly: true, fileMustExist: true });
+    const integrity = backup.pragma('integrity_check', { simple: true });
+    if (integrity !== 'ok') return { ok: false, problem: `SQLite integrity check failed: ${integrity}` };
+    if (backup.pragma('foreign_key_check').length > 0) return { ok: false, problem: 'Some records point to rows that do not exist.' };
+    const tables = new Set(backup.prepare("select name from sqlite_master where type = 'table'").all().map((row) => row.name));
+    if (!tables.has('branches') || !tables.has('knex_migrations')) return { ok: false, problem: 'The file does not look like a shop database.' };
+    const branches = backup.prepare('select count(*) as n from branches').get().n;
+    const migrations = backup.prepare('select count(*) as n from knex_migrations').get().n;
+    if (branches < 1 || migrations < 1) return { ok: false, problem: 'The file does not look like a shop database.' };
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, problem: `The file could not be read as a database: ${error.message}` };
+  } finally {
+    if (backup) backup.close();
+  }
+}
+
+// Makes safe copies of the database while the app is running. SQLite's own backup method is used
+// (never a plain file copy, which could capture a half-written database).
+function createBackupService(db, { databaseFile, backupDir, externalDir, clock = () => new Date() }) {
+  const iso = () => clock().toISOString();
+
+  // Every change to a backups_history row must raise its version by exactly 1.
+  const updateRow = (id, fields) => db('backups_history').where({ id }).update({
+    ...fields, updated_at: iso(), version: db.raw('version + 1'),
+  });
+
+  async function systemUser() {
+    return db('users').where({ username: 'system' }).first();
+  }
+
+  // Copies one finished backup to the external drive and checks the copy is identical.
+  // Returns the fields to save on the history row.
+  function copyToExternal(localFile) {
+    if (!externalDir) return { external_copy_status: 'not_attempted', external_copy_path: null, error_message: null };
+
+    // The drive's parent folder must exist (E:\ when the drive is plugged in). Missing means the
+    // drive is not connected, or the path in .env is wrong.
+    if (!fs.existsSync(path.dirname(externalDir))) {
+      return { external_copy_status: 'drive_missing', external_copy_path: null, error_message: `The external drive or folder was not found: ${path.dirname(externalDir)}` };
+    }
+    const target = path.join(externalDir, path.basename(localFile));
+    try {
+      fs.mkdirSync(externalDir, { recursive: true });
+      fs.copyFileSync(localFile, `${target}.partial`);
+      if (fileHash(localFile) !== fileHash(`${target}.partial`)) throw new Error('The copy does not match the original.');
+      fs.renameSync(`${target}.partial`, target);
+      return { external_copy_status: 'copied', external_copy_path: target, error_message: null };
+    } catch (error) {
+      fs.rmSync(`${target}.partial`, { force: true });
+      return { external_copy_status: 'failed', external_copy_path: null, error_message: `Copy to the external drive failed: ${error.message}` };
+    }
+  }
+
+  // Makes a backup, checks it, and copies it to the external drive. "type" is 'automatic' or
+  // 'manual'; "actor" is the person who asked (the system user for automatic backups).
+  async function runBackup({ type, actor }) {
+    const user = actor || (await systemUser());
+    const now = clock();
+    const fileName = `shopmanager-${fileStamp(now)}.sqlite`;
+    const finalPath = path.join(backupDir, fileName);
+    const id = randomUUID();
+
+    fs.mkdirSync(backupDir, { recursive: true });
+    await db('backups_history').insert({
+      id, branch_id: user.branch_id, created_by: user.id, created_at: iso(), updated_at: iso(),
+      backup_type: type, file_name: fileName, file_path: finalPath, status: 'started',
+    });
+
+    const partial = `${finalPath}.partial`;
+    let source;
+    try {
+      // A half-made file never looks like a real backup: it only gets its final name once it
+      // has been checked.
+      source = new Database(databaseFile, { readonly: true, fileMustExist: true });
+      await source.backup(partial);
+      source.close();
+      source = null;
+
+      // A backup is one self-contained file: switch off WAL mode so no extra -wal/-shm files
+      // appear next to it. (The running database switches WAL on again when it opens a file.)
+      const copy = new Database(partial);
+      try {
+        copy.pragma('journal_mode = DELETE');
+      } finally {
+        copy.close();
+      }
+
+      const check = verifyBackupFile(partial);
+      if (!check.ok) throw new Error(check.problem);
+      fs.renameSync(partial, finalPath);
+
+      const external = copyToExternal(finalPath);
+      await updateRow(id, {
+        status: 'completed', size_bytes: fs.statSync(finalPath).size, verification_status: 'ok',
+        verified_at: iso(), completed_at: iso(), ...external,
+      });
+      await db.transaction((trx) => writeAudit(trx, {
+        branchId: user.branch_id, user, action: 'backup_created', module: 'backups', recordId: id,
+        next: { fileName, type, externalCopy: external.external_copy_status },
+      }));
+      return { id, fileName, filePath: finalPath, status: 'completed', externalCopy: external.external_copy_status, externalCopyProblem: external.error_message };
+    } catch (error) {
+      if (source) source.close();
+      fs.rmSync(partial, { force: true });
+      await updateRow(id, { status: 'failed', error_message: error.message, completed_at: iso() });
+      await db.transaction((trx) => writeAudit(trx, {
+        branchId: user.branch_id, user, action: 'backup_failed', module: 'backups', recordId: id, next: { fileName, type, error: error.message },
+      }));
+      return { id, fileName, filePath: finalPath, status: 'failed', error: error.message };
+    }
+  }
+
+  // Tries again to copy recent backups that did not reach the external drive (for example when it
+  // was unplugged). Returns how many reached it this time.
+  async function retryExternalCopies() {
+    if (!externalDir) return 0;
+    const since = new Date(clock().getTime() - 14 * 24 * HOUR).toISOString();
+    const waiting = await db('backups_history')
+      .where({ status: 'completed' }).whereIn('external_copy_status', ['failed', 'drive_missing']).where('created_at', '>=', since)
+      .orderBy('created_at', 'desc').limit(10);
+
+    let copied = 0;
+    for (const row of waiting) {
+      if (!fs.existsSync(row.file_path)) continue;
+      const result = copyToExternal(row.file_path);
+      await updateRow(row.id, result);
+      if (result.external_copy_status === 'copied') copied += 1;
+    }
+    return copied;
+  }
+
+  // The history list and any problems staff should know about.
+  async function status() {
+    const rows = await db('backups_history').orderBy('created_at', 'desc').limit(30);
+    const history = rows.map((row) => ({
+      id: row.id,
+      type: row.backup_type,
+      fileName: row.file_name,
+      createdAt: row.created_at,
+      status: row.status,
+      sizeBytes: row.size_bytes,
+      verification: row.verification_status,
+      externalCopy: row.external_copy_status,
+      problem: row.error_message,
+    }));
+
+    const alerts = [];
+    const lastGood = rows.find((row) => row.status === 'completed');
+    const now = clock().getTime();
+    if (!lastGood) alerts.push({ code: 'NO_BACKUP', message: 'No backup has been made yet.' });
+    else if (now - new Date(lastGood.created_at).getTime() > 36 * HOUR) alerts.push({ code: 'BACKUP_OLD', message: 'The last good backup is more than 36 hours old.' });
+    if (rows[0] && rows[0].status === 'failed') alerts.push({ code: 'BACKUP_FAILED', message: `The latest backup failed: ${rows[0].error_message}` });
+    if (!externalDir) alerts.push({ code: 'EXTERNAL_NOT_SET', message: 'No external drive folder is set (BACKUP_EXTERNAL_DIR), so backups stay on this PC only.' });
+    else if (lastGood && lastGood.external_copy_status !== 'copied') alerts.push({ code: 'EXTERNAL_COPY_MISSING', message: lastGood.error_message || 'The latest backup has not been copied to the external drive.' });
+
+    return { externalConfigured: Boolean(externalDir), alerts, history };
+  }
+
+  return { runBackup, retryExternalCopies, status };
+}
+
+module.exports = { createBackupService, verifyBackupFile, fileStamp };

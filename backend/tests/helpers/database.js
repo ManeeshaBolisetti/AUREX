@@ -23,7 +23,7 @@ async function setupDatabase(t) {
   // The columns every row needs.
   const base = () => ({ id: randomUUID(), branch_id: branch.id, created_by: user.id });
 
-  const ctx = { db, branch, user, gold, purity22, base };
+  const ctx = { db, branch, user, gold, purity22, base, folder, databaseFile: path.join(folder, 'test.sqlite') };
 
   ctx.addCustomer = async (overrides = {}) => {
     const row = { ...base(), name: 'Example customer', mobile: '9876543210', registered_on: '2026-11-26', ...overrides };

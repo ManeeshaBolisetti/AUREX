@@ -14,7 +14,18 @@ function loadConfig(env = process.env) {
     env.DATABASE_FILE || 'database/shopmanager.sqlite'
   );
 
-  return { port, databaseFile };
+  // Where backups are saved. BACKUP_EXTERNAL_DIR is a folder on the external drive (for example
+  // E:\AurexBackups). When it is empty, backups stay on the PC only.
+  const backupDir = path.resolve(projectRoot, env.BACKUP_DIR || 'backups');
+  const backupExternalDir = env.BACKUP_EXTERNAL_DIR ? path.resolve(projectRoot, env.BACKUP_EXTERNAL_DIR) : null;
+
+  // The time of day (24-hour, PC clock) when the daily backup is due.
+  const backupTime = env.BACKUP_TIME || '02:00';
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(backupTime)) {
+    throw new Error(`BACKUP_TIME must look like 02:00 (got "${env.BACKUP_TIME}")`);
+  }
+
+  return { port, databaseFile, backupDir, backupExternalDir, backupTime };
 }
 
 module.exports = { loadConfig, projectRoot };

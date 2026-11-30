@@ -1,4 +1,5 @@
 const { setupDatabase } = require('./database');
+const path = require('node:path');
 const { createApp } = require('../../src/app');
 const { hashPassword } = require('../../src/auth/passwords');
 const { hashToken, newToken } = require('../../src/auth/tokens');
@@ -13,12 +14,15 @@ const DAY = 24 * HOUR;
 
 // Starts the whole app on a throwaway database. The clock only moves when the test says so,
 // which lets tests check expiry without waiting hours.
-async function startApp(t, { auth } = {}) {
+// With { backup: {...} } the backup routes are switched on; backups go to a folder inside the
+// throwaway folder, and "externalDir" (optional) stands in for the external drive.
+async function startApp(t, { auth, backup } = {}) {
   const ctx = await setupDatabase(t);
   const time = { now: new Date('2026-11-27T05:00:00.000Z') };
   const clock = () => new Date(time.now);
 
-  const server = createApp(ctx.db, { auth: { clock, ...auth } }).listen(0, '127.0.0.1');
+  const backupOptions = backup && { databaseFile: ctx.databaseFile, backupDir: path.join(ctx.folder, 'backups'), ...backup };
+  const server = createApp(ctx.db, { auth: { clock, ...auth }, backup: backupOptions }).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -76,6 +80,7 @@ async function startApp(t, { auth } = {}) {
     api,
     baseUrl,
     time,
+    clock,
     advance: (ms) => { time.now = new Date(time.now.getTime() + ms); },
     MINUTE,
     HOUR,
