@@ -10,7 +10,7 @@ const db = createDatabase(config.databaseFile);
 const app = createApp(db, {
   staticDir: path.join(projectRoot, 'computer', 'dist'),
   photoDir: config.photoDir,
-  backup: { databaseFile: config.databaseFile, backupDir: config.backupDir, externalDir: config.backupExternalDir },
+  backup: { databaseFile: config.databaseFile, backupDir: config.backupDir, externalDir: config.backupExternalDir, keepDays: config.backupKeepDays },
 });
 const scheduler = createBackupScheduler({ service: app.locals.backups, db, time: config.backupTime });
 

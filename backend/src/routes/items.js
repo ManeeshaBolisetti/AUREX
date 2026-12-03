@@ -1,13 +1,13 @@
 const express = require('express');
 const { z } = require('zod');
-const { parseOrThrow } = require('../auth/schemas');
+const { parseOrThrow, dateTextSchema } = require('../auth/schemas');
 
 const key = z.uuid({ error: 'The request code must be a UUID.' });
 const version = z.number({ error: 'Send the version you were looking at.' }).int().min(1);
 const reason = z.string({ error: 'Enter a reason.' }).trim().min(1, { error: 'Enter a reason.' }).max(200);
 const weight = (min) => z.number({ error: 'Weights are whole milligrams.' }).int({ error: 'Weights are whole milligrams.' }).min(min, { error: 'That weight is not allowed.' }).max(1_000_000_000, { error: 'That weight is too large.' });
 const money = z.number({ error: 'Money is whole paise.' }).int({ error: 'Money is whole paise.' }).min(0, { error: 'That amount is not allowed.' }).max(100_000_000_000, { error: 'That amount is too large.' });
-const dateText = z.string().trim().refine((text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(`${text}T00:00:00Z`).toISOString().slice(0, 10) === text, { error: 'The date must look like 2026-11-27.' });
+const dateText = dateTextSchema;
 const notes = z.string().trim().max(500, { error: 'The notes are too long (500 characters at most).' });
 
 const createSchema = z.object({

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Field from '../Field'
 import Notice from '../Notice'
+import ExportButtons from './ExportButtons'
 import { apiRequest } from '../../api/client'
 import { formatDate, formatRupees, todayText } from '../../money'
 import { PERIOD_CHOICES, periodFor } from './periods'
@@ -58,7 +59,10 @@ export default function ProfitLossPanel({ reloadKey }) {
       {data && (
         <>
           <section className="card">
-            <h2>{formatDate(data.from)} to {formatDate(data.to)}</h2>
+            <div className="card-heading">
+              <h2>{formatDate(data.from)} to {formatDate(data.to)}</h2>
+              <ExportButtons reportKey="profit-loss" query={{ from: data.from, to: data.to }} />
+            </div>
             <table aria-label="Profit and loss">
               <tbody>
                 <Row label={`Sales (${data.sales.invoiceCount} invoice${data.sales.invoiceCount === 1 ? '' : 's'}, without tax)`} value={money(data.sales.revenuePaise)} />

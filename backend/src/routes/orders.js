@@ -1,11 +1,11 @@
 const express = require('express');
 const { z } = require('zod');
-const { parseOrThrow } = require('../auth/schemas');
+const { parseOrThrow, dateTextSchema } = require('../auth/schemas');
 
 const whole = (message, { min, max }) => z.number({ error: message }).int({ error: message }).min(min, { error: message }).max(max, { error: message });
 const key = z.uuid({ error: 'The request code must be a UUID.' });
 const version = z.number({ error: 'Send the version you were looking at.' }).int().min(1);
-const dateText = z.string().trim().refine((text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(`${text}T00:00:00Z`).toISOString().slice(0, 10) === text, { error: 'The date must look like 2026-11-27.' });
+const dateText = dateTextSchema;
 const notes = z.string().trim().max(500, { error: 'The notes are too long (500 characters at most).' });
 
 const item = z.object({

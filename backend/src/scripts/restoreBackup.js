@@ -45,9 +45,14 @@ async function main() {
     }
   }
 
-  const result = await restoreBackup({ backupFile: path.resolve(backupFile), targetFile, safetyDir: config.backupDir });
+  const photosFrom = args.includes('--photos-from') ? path.resolve(args[args.indexOf('--photos-from') + 1]) : path.join(config.backupDir, 'photos');
+  const result = await restoreBackup({
+    backupFile: path.resolve(backupFile), targetFile, safetyDir: config.backupDir,
+    photosFrom: toFile ? null : photosFrom, photosTo: toFile ? null : config.photoDir,
+  });
   console.log(`Restored and checked: ${result.targetFile}`);
   if (result.safetyCopy) console.log(`Safety copy of the previous database: ${result.safetyCopy}`);
+  if (result.photos) console.log(`Item photos copied back: ${result.photos.copied}${result.photos.failed ? ` (${result.photos.failed} failed)` : ''}`);
 }
 
 main().catch((error) => {

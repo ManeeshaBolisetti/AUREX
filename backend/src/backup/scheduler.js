@@ -39,6 +39,9 @@ function createBackupScheduler({ service, db, time, clock = () => new Date(), ch
       if (result.status === 'completed') {
         log.log(`Daily backup saved: ${result.fileName} (external copy: ${result.externalCopy})`);
         if (result.externalCopyProblem) log.warn(`WARNING: ${result.externalCopyProblem}`);
+        if (result.photos && result.photos.failed > 0) log.warn(`WARNING: ${result.photos.failed} item photo(s) could not be copied.`);
+        const pruned = await service.pruneOldBackups();
+        if (pruned.removed > 0) log.log(`Removed ${pruned.removed} old backup file(s) from this PC (copies are on the external drive).`);
       } else {
         log.error(`WARNING: the daily backup failed: ${result.error}`);
       }

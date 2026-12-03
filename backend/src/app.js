@@ -21,6 +21,8 @@ const { orderRoutes } = require('./routes/orders');
 const { expenseRoutes, reportRoutes } = require('./routes/expenses');
 const { dashboardRoutes } = require('./routes/dashboard');
 const { backupRoutes } = require('./routes/backups');
+const { auditRoutes } = require('./routes/audit');
+const { createAuditHistoryService } = require('./services/auditHistory');
 const { createStockService } = require('./services/stock');
 const { createItemService } = require('./services/items');
 const { createCustomerService } = require('./services/customers');
@@ -32,6 +34,7 @@ const { createOldGoldService } = require('./services/oldGold');
 const { createOrderService } = require('./services/orders');
 const { createExpenseService } = require('./services/expenses');
 const { createReportService } = require('./services/reports');
+const { createReportTableService } = require('./services/reportTables');
 const { createDashboardService } = require('./services/dashboard');
 const { createBackupService } = require('./backup/backupService');
 const { HttpError } = require('./utils/httpError');
@@ -62,6 +65,8 @@ function createApp(db, { staticDir, auth: authOverrides, backup, photoDir } = {}
   const orders = createOrderService(db, { clock: config.clock });
   const expenses = createExpenseService(db, { clock: config.clock });
   const reports = createReportService(db, { clock: config.clock });
+  const auditHistory = createAuditHistoryService(db);
+  const reportTables = createReportTableService(db, { reports, payments, stock, audit: auditHistory, clock: config.clock });
   const dashboard = createDashboardService(db, { stock, payments, oldGold, clock: config.clock });
 
   // Basic browser protections, and no saving of API answers (they can contain private data).
@@ -116,13 +121,14 @@ function createApp(db, { staticDir, auth: authOverrides, backup, photoDir } = {}
   app.use('/api/old-gold', oldGoldRoutes({ oldGold, middleware }));
   app.use('/api/orders', orderRoutes({ orders, middleware }));
   app.use('/api/expenses', expenseRoutes({ expenses, middleware }));
-  app.use('/api/reports', reportRoutes({ reports, middleware }));
+  app.use('/api/reports', reportRoutes({ reports, tables: reportTables, db, middleware }));
   app.use('/api/dashboard', dashboardRoutes({ dashboard, middleware }));
   if (backup) {
-    const backups = createBackupService(db, { ...backup, clock: config.clock });
+    const backups = createBackupService(db, { photoDir, ...backup, clock: config.clock });
     app.locals.backups = backups;
     app.use('/api/backups', backupRoutes({ backups, middleware }));
   }
+  app.use('/api/audit', auditRoutes({ audit: auditHistory, middleware }));
 
   const indexFile = staticDir && path.join(staticDir, 'index.html');
   if (indexFile && fs.existsSync(indexFile)) {

@@ -1,9 +1,9 @@
 const express = require('express');
 const { z } = require('zod');
-const { parseOrThrow } = require('../auth/schemas');
+const { parseOrThrow, dateTextSchema } = require('../auth/schemas');
 
 const whole = (message, { min, max }) => z.number({ error: message }).int({ error: message }).min(min, { error: message }).max(max, { error: message });
-const dateText = z.string().trim().refine((text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(`${text}T00:00:00Z`).toISOString().slice(0, 10) === text, { error: 'The date must look like 2026-11-27.' });
+const dateText = dateTextSchema;
 const key = z.uuid({ error: 'The request code must be a UUID.' });
 const reason = z.string({ error: 'Enter a reason.' }).trim().min(1, { error: 'Enter a reason.' }).max(200);
 

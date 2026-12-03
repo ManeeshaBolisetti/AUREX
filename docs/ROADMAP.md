@@ -6,7 +6,11 @@ Each phase is done only when: it runs, tests pass (real output), the user confir
 
 Database decision (26 November 2026): SQLite replaces PostgreSQL because administrator access is not available to install a database server.
 
-Phase 1, 2, 3, 4, 5 and 6 are done (user confirmed Phase 6 on 30 November 2026). From now on the user names a range of phases per round (user decision, 30 November 2026): round 1 is Phases 7 to 15, tested manually by the user at the end. Phases 7 to 15 are built and their automated tests pass; they wait for the user's manual checklists (`docs/tests/phase-7.md` to `phase-15.md`). Each phase still gets its own automated tests and its own checklist in `docs/tests/`. Phases 16 (Tailscale) and 20 (Android build) need the user's own PC, phone and build account.
+Phase 1, 2, 3, 4, 5 and 6 are done (user confirmed Phase 6 on 30 November 2026). From now on the user names a range of phases per round (user decision, 30 November 2026): round 1 was Phases 7 to 15. **The user manually tested Phases 7 to 15 and confirmed they work (3 December 2026).** Each phase has its own automated tests and its own checklist in `docs/tests/`.
+
+Round 2 (3 December 2026): the user asked for Phases 16 to 20 but then decided to do **only Phases 17, 18 and 19** now. Phase 16 (Tailscale) is skipped for now: the system stays on the shop Wi-Fi and "no need to go offline / remote yet". Phase 20 (Android build) is also left for later (it needs the user's phone and an Expo account; the decision was to use an EAS cloud build, a free Expo account). Phases 17 to 19 are built and their automated tests pass; they wait for the user's manual checklist `docs/tests/manual-test-phases-17-19.md`.
+
+Round 2 decisions (3 December 2026, user confirmed): Excel files are made with `exceljs`; PDFs reuse `pdfkit` (already used for invoices). Reports with Excel and PDF export: sales, stock (by item and by weight), expenses (list, by day, month or year), profit and loss, customer dues, payments, old gold, orders and the audit history.
 
 Phase 7 decisions (30 November 2026, user confirmed): rates can be entered from the computer website and from the connected phone (never queued offline); entering a second rate for the same metal, purity and date is allowed, the newest entry wins and both stay in history; a rate cannot be dated in the future.
 
@@ -29,11 +33,11 @@ Phase 6 decisions (27 November 2026, user confirmed): the rate cache lives in th
 | 13 | Orders | Computer booking supports multiple items, individual fixed/estimated prices and optional advances; delivery requires an invoice; cancellation does not automatically refund; mobile shows status; orders are not added to stock automatically |
 | 14 | Expenses, Profit & Loss | Verified against hand-calculated examples |
 | 15 | Dashboard | Values come from DB records only |
-| 16 | Tailscale remote access | Phone on mobile data reaches the PC |
-| 17 | Audit and backup/restore improvements | Audit history and backup verification are reviewed; restore tested on a fresh database; external-copy failure alerts verified |
-| 18 | Reports, Excel/PDF | Exports match the screen |
-| 19 | Multi-user, security and financial testing | All tests pass |
-| 20 | Production Android build (iOS later) | APK installs on all staff phones |
+| 16 | Tailscale remote access | Phone on mobile data reaches the PC. **Skipped for now (user decision, 3 December 2026).** |
+| 17 | Audit and backup/restore improvements | Audit history and backup verification are reviewed; restore tested on a fresh database; external-copy failure alerts verified. **Built; waiting for the manual checklist.** |
+| 18 | Reports, Excel/PDF | Exports match the screen. **Built; waiting for the manual checklist.** |
+| 19 | Multi-user, security and financial testing | All tests pass. **Built; waiting for the manual checklist.** |
+| 20 | Production Android build (iOS later) | APK installs on all staff phones. **Not started (later; EAS cloud build chosen).** |
 
 Changes from the original order: database design moved before authentication; Phase 6 now covers the limited rate cache, safe online changes and basic backup/restore instead of an offline transaction queue; network test (Wi-Fi) happens in Phase 3; dashboard moved after the data it reads exists. The computer browser interface is built alongside the mobile interface as the relevant features are implemented. Each business feature records its important changes in the audit history from the start.
 

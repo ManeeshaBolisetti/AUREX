@@ -105,7 +105,13 @@ cd ..\mobile
 npm.cmd install
 ```
 
-Then start the backend (`npm.cmd start` in `backend`) and follow the single combined checklist, [docs/tests/manual-test-phases-7-15.md](./docs/tests/manual-test-phases-7-15.md) (the per-phase files in `docs/tests` hold the same steps). Money is always whole paise and weights whole milligrams; every change is checked, saved in one step and written to the audit history; nothing is deleted (mistakes are cancelled or reversed). Item photos are saved in `database\photos\` (not in git, and not yet part of the SQLite backup; this is dealt with in Phase 17). Backups: `npm.cmd run backup:now`.
+Then start the backend (`npm.cmd start` in `backend`) and follow the combined checklists: [docs/tests/manual-test-phases-7-15.md](./docs/tests/manual-test-phases-7-15.md) (tested and confirmed) and [docs/tests/manual-test-phases-17-19.md](./docs/tests/manual-test-phases-17-19.md) (audit history, backups, reports, security tests). Money is always whole paise and weights whole milligrams; every change is checked, saved in one step and written to the audit history; nothing is deleted (mistakes are cancelled or reversed). Item photos are saved in `database\photos\` (not in git); each backup also copies them into a `photos` folder next to the backups and on the external drive. Backups: `npm.cmd run backup:now`. Remote access (Phase 16) and the Android build (Phase 20) are not done yet.
+
+## Audit history, backups and reports (Phases 17 and 18)
+
+On the website (approved shop computer): **Audit history** (filter and read every recorded change; read-only), **Backups** (history, problems, **Back up now**, **Check again**) and **Reports** (Profit and loss, Expenses, Sales, Stock by item, Stock by weight, Expense report, Customer dues, Payments, Old gold, Orders, Audit). Every report has **Download Excel** and **Download PDF** buttons; the screen, the Excel file and the PDF are made from the same table. A red **Backup problem** strip appears on every page when backups need attention (none yet, failed, failed check, or not copied to the external drive).
+
+In `backend\.env`, `BACKUP_KEEP_DAYS` (default 30) controls when old local backup files are removed: only after a verified copy is on the external drive, and the newest 10 are always kept. To restore on a new PC: `npm.cmd run backup:restore -- <backup file>` (copies item photos back from `backups\photos`, or from the external drive with `--photos-from E:\AurexBackups\photos`).
 
 ## Rates, safe stock changes and backups
 

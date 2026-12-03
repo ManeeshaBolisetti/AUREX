@@ -1,9 +1,12 @@
 const express = require('express');
 const { z } = require('zod');
-const { parseOrThrow } = require('../auth/schemas');
+const { parseOrThrow, dateTextSchema } = require('../auth/schemas');
+const { HttpError } = require('../utils/httpError');
+const { writeAudit } = require('../services/audit');
+const { renderXlsx, renderPdf } = require('../services/reportExport');
 
 const key = z.uuid({ error: 'The request code must be a UUID.' });
-const dateText = z.string().trim().refine((text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(`${text}T00:00:00Z`).toISOString().slice(0, 10) === text, { error: 'The date must look like 2026-11-27.' });
+const dateText = dateTextSchema;
 const idSchema = z.object({ id: z.uuid({ error: 'That is not a valid id.' }) });
 const version = z.number({ error: 'Send the version you were looking at.' }).int().min(1);
 
@@ -63,14 +66,48 @@ function expenseRoutes({ expenses, middleware }) {
 }
 
 const periodQuery = z.object({ from: dateText.optional(), to: dateText.optional() });
+const tableQuery = z.object({
+  from: dateText.optional(),
+  to: dateText.optional(),
+  group: z.enum(['detail', 'day', 'month', 'year']).optional(),
+  module: z.string().trim().min(1).max(40).optional(),
+  action: z.string().trim().min(1).max(60).optional(),
+  userId: z.uuid().optional(),
+  search: z.string().trim().min(1).max(60).optional(),
+});
+const tableParams = z.object({ key: z.string().regex(/^[a-z-]{1,30}$/), format: z.enum(['xlsx', 'pdf']).optional() });
 
-// Profit figures are private business data: computer-only as well.
-function reportRoutes({ reports, middleware }) {
+// Profit figures are private business data: computer-only as well. Every report is a table built
+// once by the report service; the screen, the PDF and the Excel file all come from that table.
+function reportRoutes({ reports, tables, db, middleware }) {
   const router = express.Router();
   const computerOnly = [middleware.requireLogin(), middleware.requireApprovedComputer];
 
   router.get('/profit-loss', computerOnly, async (req, res) => {
     res.json(await reports.profitAndLoss(parseOrThrow(periodQuery, req.query)));
+  });
+
+  router.get('/table/:key', computerOnly, async (req, res) => {
+    const { key } = parseOrThrow(tableParams, req.params);
+    res.json(await tables.build(key, parseOrThrow(tableQuery, req.query)));
+  });
+
+  router.get('/table/:key/:format', computerOnly, async (req, res) => {
+    const { key, format } = parseOrThrow(tableParams, req.params);
+    if (!format) throw new HttpError(404, 'Not found');
+    const params = parseOrThrow(tableQuery, req.query);
+    const table = await tables.build(key, params);
+    const shop = await db('settings').where({ key: 'shop_name' }).first();
+    const options = { shopName: shop ? shop.value : 'AUREX' };
+
+    const file = format === 'xlsx' ? await renderXlsx(table, options) : await renderPdf(table, options);
+    // Taking business data out of the system is recorded, like any other important action.
+    await db.transaction((trx) => writeAudit(trx, {
+      branchId: req.auth.user.branch_id, user: req.auth.user, action: 'report_exported', module: 'reports', next: { report: key, format, rows: table.rows.length, ...params },
+    }));
+    res.set('Content-Type', format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf');
+    res.set('Content-Disposition', `attachment; filename="${key}.${format}"`);
+    res.send(file);
   });
 
   return router;

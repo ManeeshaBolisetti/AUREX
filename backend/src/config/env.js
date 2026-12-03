@@ -29,7 +29,14 @@ function loadConfig(env = process.env) {
     throw new Error(`BACKUP_TIME must look like 02:00 (got "${env.BACKUP_TIME}")`);
   }
 
-  return { port, databaseFile, backupDir, backupExternalDir, backupTime, photoDir };
+  // Local backup files older than this many days may be removed once a verified copy is on the
+  // external drive (the newest 10 are always kept).
+  const backupKeepDays = Number(env.BACKUP_KEEP_DAYS || 30);
+  if (!Number.isInteger(backupKeepDays) || backupKeepDays < 7) {
+    throw new Error(`BACKUP_KEEP_DAYS must be a whole number of 7 or more (got "${env.BACKUP_KEEP_DAYS}")`);
+  }
+
+  return { port, databaseFile, backupDir, backupExternalDir, backupTime, backupKeepDays, photoDir };
 }
 
 module.exports = { loadConfig, projectRoot };

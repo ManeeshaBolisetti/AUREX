@@ -15,14 +15,17 @@ import PaymentsPage from './pages/PaymentsPage'
 import OldGoldPage from './pages/OldGoldPage'
 import OrdersPage from './pages/OrdersPage'
 import ReportsPage from './pages/ReportsPage'
+import BackupsPage from './pages/BackupsPage'
+import AuditPage from './pages/AuditPage'
+import BackupBanner from './components/BackupBanner'
 
 // The pages in the main menu.
-const pages = ['Dashboard', 'Rates', 'Stock', 'Customers', 'Estimates', 'Invoices', 'Orders', 'Payments', 'Old gold', 'Reports', 'Staff', 'Computers']
+const pages = ['Dashboard', 'Rates', 'Stock', 'Customers', 'Estimates', 'Invoices', 'Orders', 'Payments', 'Old gold', 'Reports', 'Backups', 'Audit history', 'Staff', 'Computers']
 
 // Everything a signed-in person sees. It only exists while someone is signed in, so each new
 // sign-in starts on the Dashboard and never shows the previous person's page.
 function Workspace() {
-  const { user, logout } = useAuth()
+  const { user, logout, computerApproved } = useAuth()
   const [page, setPage] = useState('Dashboard')
   // An estimate that was turned into an invoice waits here until the Invoices page picks it up.
   const [invoiceDraft, setInvoiceDraft] = useState(null)
@@ -52,6 +55,7 @@ function Workspace() {
       </aside>
 
       <main>
+        {computerApproved && page !== 'Backups' && <BackupBanner onOpen={() => setPage('Backups')} />}
         {page === 'Dashboard' && <DashboardPage />}
         {page === 'Rates' && <RatesPage />}
         {page === 'Stock' && <StockPage />}
@@ -62,6 +66,8 @@ function Workspace() {
         {page === 'Payments' && <PaymentsPage />}
         {page === 'Old gold' && <OldGoldPage />}
         {page === 'Reports' && <ReportsPage />}
+        {page === 'Backups' && <BackupsPage />}
+        {page === 'Audit history' && <AuditPage />}
         {page === 'Staff' && <StaffPage />}
         {page === 'Computers' && <ComputersPage />}
         {page === 'Account' && (

@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { randomUUID } = require('node:crypto');
 const Database = require('better-sqlite3');
 const { writeAudit } = require('../services/audit');
+const { HttpError } = require('../utils/httpError');
 
 const HOUR = 60 * 60 * 1000;
 
@@ -40,9 +41,36 @@ function verifyBackupFile(file) {
   }
 }
 
+// Copies photo files that are missing (or a different size) from one folder to another. Photos
+// are never deleted from the destination. Returns how many were copied and how many failed.
+function mirrorPhotos(fromDir, toDir, { overwrite = true } = {}) {
+  const result = { copied: 0, failed: 0 };
+  if (!fromDir || !fs.existsSync(fromDir)) return result;
+  fs.mkdirSync(toDir, { recursive: true });
+  for (const entry of fs.readdirSync(fromDir, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const source = path.join(fromDir, entry.name);
+    const target = path.join(toDir, entry.name);
+    try {
+      if (fs.existsSync(target) && (!overwrite || fs.statSync(target).size === fs.statSync(source).size)) continue;
+      fs.copyFileSync(source, `${target}.partial`);
+      fs.renameSync(`${target}.partial`, target);
+      result.copied += 1;
+    } catch {
+      fs.rmSync(`${target}.partial`, { force: true });
+      result.failed += 1;
+    }
+  }
+  return result;
+}
+
 // Makes safe copies of the database while the app is running. SQLite's own backup method is used
 // (never a plain file copy, which could capture a half-written database).
-function createBackupService(db, { databaseFile, backupDir, externalDir, clock = () => new Date() }) {
+// "photoDir" (optional) is the folder of item photos; they are copied next to the backups
+// (a "photos" folder) because they are not inside the database file.
+// Old local backup files are removed only after they are verified and safely on the external
+// drive: see pruneOldBackups.
+function createBackupService(db, { databaseFile, backupDir, externalDir, photoDir, keepDays = 30, minKeep = 10, clock = () => new Date() }) {
   const iso = () => clock().toISOString();
 
   // Every change to a backups_history row must raise its version by exactly 1.
@@ -77,12 +105,32 @@ function createBackupService(db, { databaseFile, backupDir, externalDir, clock =
     }
   }
 
+  // Item photos live outside the database file, so they are copied next to the backups too.
+  // A photo problem never fails the database backup; it is reported in the result and audit row.
+  function backUpPhotos() {
+    const local = mirrorPhotos(photoDir, path.join(backupDir, 'photos'));
+    const onDrive = externalDir && fs.existsSync(path.dirname(externalDir)) ? mirrorPhotos(photoDir, path.join(externalDir, 'photos')) : null;
+    return { copied: local.copied, failed: local.failed + (onDrive ? onDrive.failed : 0), externalCopied: onDrive ? onDrive.copied : 0 };
+  }
+
+  // Backups run one at a time (a double click, or a manual backup at the moment the daily one
+  // starts, must not use the same files). A second request waits for the first.
+  let queue = Promise.resolve();
+  function runBackup(request) {
+    const run = queue.then(() => makeBackup(request));
+    queue = run.catch(() => {});
+    return run;
+  }
+
   // Makes a backup, checks it, and copies it to the external drive. "type" is 'automatic' or
   // 'manual'; "actor" is the person who asked (the system user for automatic backups).
-  async function runBackup({ type, actor }) {
+  async function makeBackup({ type, actor }) {
     const user = actor || (await systemUser());
     const now = clock();
-    const fileName = `shopmanager-${fileStamp(now)}.sqlite`;
+    // Two backups in the same second get different names ("-2", "-3"): none overwrites another.
+    const stamp = `shopmanager-${fileStamp(now)}`;
+    let fileName = `${stamp}.sqlite`;
+    for (let n = 2; fs.existsSync(path.join(backupDir, fileName)) || (externalDir && fs.existsSync(path.join(externalDir, fileName))); n += 1) fileName = `${stamp}-${n}.sqlite`;
     const finalPath = path.join(backupDir, fileName);
     const id = randomUUID();
 
@@ -116,15 +164,16 @@ function createBackupService(db, { databaseFile, backupDir, externalDir, clock =
       fs.renameSync(partial, finalPath);
 
       const external = copyToExternal(finalPath);
+      const photos = backUpPhotos();
       await updateRow(id, {
         status: 'completed', size_bytes: fs.statSync(finalPath).size, verification_status: 'ok',
         verified_at: iso(), completed_at: iso(), ...external,
       });
       await db.transaction((trx) => writeAudit(trx, {
         branchId: user.branch_id, user, action: 'backup_created', module: 'backups', recordId: id,
-        next: { fileName, type, externalCopy: external.external_copy_status },
+        next: { fileName, type, externalCopy: external.external_copy_status, photos },
       }));
-      return { id, fileName, filePath: finalPath, status: 'completed', externalCopy: external.external_copy_status, externalCopyProblem: external.error_message };
+      return { id, fileName, filePath: finalPath, status: 'completed', externalCopy: external.external_copy_status, externalCopyProblem: external.error_message, photos };
     } catch (error) {
       if (source) source.close();
       fs.rmSync(partial, { force: true });
@@ -166,6 +215,7 @@ function createBackupService(db, { databaseFile, backupDir, externalDir, clock =
       status: row.status,
       sizeBytes: row.size_bytes,
       verification: row.verification_status,
+      verifiedAt: row.verified_at,
       externalCopy: row.external_copy_status,
       problem: row.error_message,
     }));
@@ -173,16 +223,84 @@ function createBackupService(db, { databaseFile, backupDir, externalDir, clock =
     const alerts = [];
     const lastGood = rows.find((row) => row.status === 'completed');
     const now = clock().getTime();
-    if (!lastGood) alerts.push({ code: 'NO_BACKUP', message: 'No backup has been made yet.' });
-    else if (now - new Date(lastGood.created_at).getTime() > 36 * HOUR) alerts.push({ code: 'BACKUP_OLD', message: 'The last good backup is more than 36 hours old.' });
-    if (rows[0] && rows[0].status === 'failed') alerts.push({ code: 'BACKUP_FAILED', message: `The latest backup failed: ${rows[0].error_message}` });
-    if (!externalDir) alerts.push({ code: 'EXTERNAL_NOT_SET', message: 'No external drive folder is set (BACKUP_EXTERNAL_DIR), so backups stay on this PC only.' });
-    else if (lastGood && lastGood.external_copy_status !== 'copied') alerts.push({ code: 'EXTERNAL_COPY_MISSING', message: lastGood.error_message || 'The latest backup has not been copied to the external drive.' });
+    if (!lastGood) alerts.push({ level: 'error', code: 'NO_BACKUP', message: 'No backup has been made yet.' });
+    else if (now - new Date(lastGood.created_at).getTime() > 36 * HOUR) alerts.push({ level: 'error', code: 'BACKUP_OLD', message: 'The last good backup is more than 36 hours old.' });
+    if (rows[0] && rows[0].status === 'failed') alerts.push({ level: 'error', code: 'BACKUP_FAILED', message: `The latest backup failed: ${rows[0].error_message}` });
+    if (lastGood && lastGood.verification_status === 'failed') alerts.push({ level: 'error', code: 'BACKUP_NOT_VALID', message: 'The latest backup failed its check. Make a new backup.' });
+    if (!externalDir) alerts.push({ level: 'warning', code: 'EXTERNAL_NOT_SET', message: 'No external drive folder is set (BACKUP_EXTERNAL_DIR), so backups stay on this PC only.' });
+    else if (lastGood && lastGood.external_copy_status !== 'copied') alerts.push({ level: 'error', code: 'EXTERNAL_COPY_MISSING', message: lastGood.error_message || 'The latest backup has not been copied to the external drive.' });
 
     return { externalConfigured: Boolean(externalDir), alerts, history };
   }
 
-  return { runBackup, retryExternalCopies, status };
+  // Checks a saved backup again, now: the file on this PC must still pass SQLite's own checks and,
+  // when it was copied to the external drive, that copy must still be identical. The answer is
+  // saved on the history row and in the audit history.
+  async function verifyStored(id, actor) {
+    const row = await db('backups_history').where({ id, status: 'completed' }).first();
+    if (!row) throw new HttpError(404, 'That backup was not found.');
+
+    const problems = [];
+    let local = 'missing';
+    if (fs.existsSync(row.file_path)) {
+      const check = verifyBackupFile(row.file_path);
+      local = check.ok ? 'ok' : 'failed';
+      if (!check.ok) problems.push(`The backup file on this PC is not healthy: ${check.problem}`);
+    } else {
+      problems.push('The backup file is no longer on this PC (it may have been cleaned up).');
+    }
+
+    let external = 'not_copied';
+    if (row.external_copy_status === 'copied') {
+      if (!row.external_copy_path || !fs.existsSync(row.external_copy_path)) {
+        external = 'missing';
+        problems.push('The copy on the external drive was not found.');
+      } else {
+        const check = verifyBackupFile(row.external_copy_path);
+        external = check.ok ? 'ok' : 'failed';
+        if (!check.ok) problems.push(`The copy on the external drive is not healthy: ${check.problem}`);
+      }
+    }
+
+    // A backup is good if at least one healthy copy exists and nothing that exists is damaged.
+    const damaged = local === 'failed' || external === 'failed' || external === 'missing';
+    const ok = !damaged && (local === 'ok' || external === 'ok');
+    const user = actor || (await systemUser());
+    await updateRow(id, { verification_status: ok ? 'ok' : 'failed', verified_at: iso() });
+    await db.transaction((trx) => writeAudit(trx, {
+      branchId: user.branch_id, user, action: 'backup_verified', module: 'backups', recordId: id,
+      next: { fileName: row.file_name, ok, local, external, problems },
+    }));
+    return { id, fileName: row.file_name, ok, local, external, problems };
+  }
+
+  // Removes old backup files from this PC to save space. A file is removed only when ALL of these
+  // are true: it is older than "keepDays", it is not one of the newest "minKeep" backups, it passed
+  // its check, and a verified copy is on the external drive. History rows are never removed.
+  async function pruneOldBackups() {
+    if (!externalDir) return { removed: 0 };
+    const cutoff = new Date(clock().getTime() - keepDays * 24 * HOUR).toISOString();
+    const rows = await db('backups_history').where({ status: 'completed' }).orderBy('created_at', 'desc').orderByRaw('rowid desc');
+    const candidates = rows.slice(minKeep).filter((row) => row.created_at < cutoff && row.verification_status === 'ok' && row.external_copy_status === 'copied');
+
+    const removed = [];
+    for (const row of candidates) {
+      if (!fs.existsSync(row.file_path)) continue;
+      const copy = row.external_copy_path && fs.existsSync(row.external_copy_path) ? verifyBackupFile(row.external_copy_path) : { ok: false };
+      if (!copy.ok) continue;
+      fs.rmSync(row.file_path, { force: true });
+      removed.push(row.file_name);
+    }
+    if (removed.length > 0) {
+      const user = await systemUser();
+      await db.transaction((trx) => writeAudit(trx, {
+        branchId: user.branch_id, user, action: 'backup_files_removed', module: 'backups', next: { removed, keepDays, minKeep },
+      }));
+    }
+    return { removed: removed.length };
+  }
+
+  return { runBackup, retryExternalCopies, status, verifyStored, pruneOldBackups };
 }
 
-module.exports = { createBackupService, verifyBackupFile, fileStamp };
+module.exports = { createBackupService, verifyBackupFile, fileStamp, mirrorPhotos };

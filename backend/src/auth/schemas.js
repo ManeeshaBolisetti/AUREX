@@ -31,4 +31,11 @@ function parseOrThrow(schema, data) {
   return result.data;
 }
 
-module.exports = { usernameSchema, displayNameSchema, passwordSchema, parseOrThrow };
+// A real calendar date written like 2026-11-27 (2026-13-01 and 2026-02-30 are refused).
+const dateTextSchema = z.string().trim().refine((text) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const date = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
+}, { error: 'The date must look like 2026-11-27.' });
+
+module.exports = { usernameSchema, displayNameSchema, passwordSchema, dateTextSchema, parseOrThrow };
