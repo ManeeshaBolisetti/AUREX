@@ -9,6 +9,7 @@ const db = createDatabase(config.databaseFile);
 // The built computer website (made by "npm run build" in the computer folder).
 const app = createApp(db, {
   staticDir: path.join(projectRoot, 'computer', 'dist'),
+  photoDir: config.photoDir,
   backup: { databaseFile: config.databaseFile, backupDir: config.backupDir, externalDir: config.backupExternalDir },
 });
 const scheduler = createBackupScheduler({ service: app.locals.backups, db, time: config.backupTime });

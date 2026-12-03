@@ -1,5 +1,5 @@
-// Saves a metal rate from the shop PC, so the phone has a rate to keep for offline use. Phase 7
-// adds the proper rate screen.
+// Saves a metal rate from the shop PC command line (the website and the phone have a Rates screen
+// too, and are easier to use).
 // Run with: npm.cmd run rate:add -- <username> <metal> <purity> <rupees per gram> [date]
 // Example:  npm.cmd run rate:add -- priya gold 22K 7250.50
 const { loadConfig } = require('../config/env');

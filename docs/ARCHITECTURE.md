@@ -29,21 +29,24 @@ shopify/
       auth/            passwords, tokens, login and session logic, staff and approved-computer logic
       config/          env, database connection, login settings
       db/              shared migration helpers and database protection rules
+      backup/          backup service, daily scheduler, restore
       middleware/      requireLogin and requireApprovedComputer
-      routes/          one file per module (auth, users, devices, later stock, sales, ...)
-      scripts/         server commands: db:tables, setup:first-user, device:code, user:reset-password
-      services/        shared logic (audit writing now; billing, profit, stock later)
-      utils/           shared helpers (errors; money/weight later)
+      routes/          one file per module (auth, users, devices, rates, stock, backups, later sales, ...)
+      scripts/         server commands: db:tables, setup:first-user, device:code, user:reset-password, rate:add, pool:add, backup:now, backup:verify, backup:restore
+      services/        shared logic (audit, rates, stock now; billing, profit later)
+      utils/           shared helpers (errors, money; weight later)
     migrations/        Knex migration files (the database tables)
     seeds/             fake test data (none yet)
     tests/
     knexfile.js        settings for the migration commands
-    .env               secrets (never in git)
+    .env               secrets and settings (never in git)
   computer/            browser interface (React + Vite); the backend serves its build
   mobile/              Expo app
     src/
       screens/  components/  navigation/  theme/
-      db/              local rate cache, if SQLite is used
+      calc/            estimate calculator and purity list (whole numbers only)
+      storage/         saved sign-in, server address, and the last-known rate cache
+      context/         sign-in, server address and saved rates
       api/             calls to backend
   database/            notes, manual SQL scripts
   backups/             default backup folder (change to external drive)
@@ -115,7 +118,32 @@ All of these numbers live in `backend/src/config/auth.js`. The website keeps its
 
 **Known limit.** Shop Wi-Fi uses plain HTTP (HTTPS was declined), so a person on the same Wi-Fi who can capture network traffic could read a password or a sign-in token while it is being sent. The hashing above protects stored data, not traffic. Revisit this before using real data.
 
-## 7. Windows software checklist
+## 7. Rates, safe stock changes and backups (Phase 6)
+
+**Rates.** Any signed-in person (computer or connected phone) can read and enter rates; entering a rate is never queued offline. `GET /api/rates/latest` returns the newest rate for every purity (latest effective date, then latest entry), with its date and who entered it. `GET /api/rates/history?metalCode=&purity=&limit=` lists every rate ever entered, newest first. `GET /api/rates/purities` lists the metals and purities. `POST /api/rates` adds a rate (`idempotencyKey`, `metalCode`, `purity`, `ratePerGramPaise`, optional `effectiveDate` (default today, never in the future) and `notes`): a repeat with the same key returns the earlier result, the same key with different values is a `409`, and every new rate writes a `rate_added` audit row that includes the previous rate. Rates are only added, never edited or deleted (database triggers). The website has a **Rates** page and the phone a **Rates** tab. While connected, the phone saves the latest list in its ordinary app storage (`mobile/src/storage/rateCache.js`) each time the app opens or the Rates or Estimate tab is shown; signing out forgets it. Only rates are kept on the phone, never customers, stock or other records. `npm.cmd run rate:add` still works as a server command.
+
+**Estimate calculator.** `mobile/src/calc/estimate.js` works in whole paise, milligrams and basis points, using BigInt for the multiplications. One rounding rule everywhere: each multiplication or percentage result is rounded once to the nearest paisa, half rounds up. A typed rate beats a saved rate; the saved rate's date is always shown; with neither, a rate must be entered. The calculator is also reachable from the "cannot reach the shop computer" page, so it works with no connection.
+
+**Safe changes (used by stock now, and by every later change that can be retried or edited at the same time).** A request carries an `idempotencyKey` (UUID made once per button press) and `expectedVersion` (the row version the person was looking at). In one database transaction the backend (1) looks up the key: same key and same change returns the earlier result (`replayed: true`) without changing anything, same key with a different change is `409 IDEMPOTENCY_KEY_REUSED`; (2) refuses `409 STOCK_CHANGED` with the current numbers if the version moved; (3) refuses a change that would take stock below zero; (4) updates the row only `where version = expected`, adds the movement and writes the audit row together. `POST /api/stock/pools/:id/adjustments` in `backend/src/services/stock.js` is the first user of this pattern; Phase 8 builds the real stock screens on it. Selling stock stays a computer invoicing action.
+
+**Backups** (`backend/src/backup/`). Made with SQLite's backup method from a separate read-only connection, so the running app is never blocked. The file is written under a `.partial` name, checked (`integrity_check`, `foreign_key_check`, shop tables present), switched out of WAL mode so it is one file, and only then renamed. It is then copied to `BACKUP_EXTERNAL_DIR` and the copy's SHA-256 is compared with the original. If the drive's parent folder is missing the result is `drive_missing`; the PC backup still succeeds, a warning is printed, the audit history gets `backup_created`, and `GET /api/backups` lists an alert. Waiting copies are retried every 10 minutes (last 14 days). The scheduler runs after `BACKUP_TIME` once per day by asking "is there an automatic backup since the last due time?", so a PC that was off catches up on start; after a failure it waits an hour. Restore is only a server command (`backup:restore`): it verifies the backup, refuses while the backend answers on its port, requires typing `RESTORE`, saves a safety copy of the current database, then swaps the file. `--to <new file>` restores into a fresh file for testing. Backups are recorded in `backups_history`; routes for starting one or reading the history need an approved computer.
+
+## 8. Shop features (Phases 7 to 15)
+
+All of these live in `backend/src/services/` (the rules), `backend/src/routes/` (the web addresses, checked with Zod) and are tested in `backend/tests/phase7…phase15*.test.js`. Reading is open to any signed-in person (computer or connected phone); every change to money records is computer-only (`requireLogin()` + `requireApprovedComputer`).
+
+| Area | API (all under `/api`) | Rules worth knowing |
+|---|---|---|
+| Stock (8) | `/stock/pools`, `/stock/summary`, `/items`, `/categories` | Items have codes `GLD-000001` / `SLV-000001`; each stock change has `idempotencyKey` + `expectedVersion`; movements are append-only and corrected by reversal rows. Photos are files in `database/photos/` (JSON/base64 upload, own 6 MB limit). |
+| Customers (9) | `/customers` | Indian mobile numbers are stored as 10 digits; a duplicate mobile is a `409 DUPLICATE_MOBILE` warning that can be confirmed; customers are switched off, never deleted. |
+| Billing (10) | `/invoices`, `/estimates` | `pricing.js` does every calculation (metal value = net mg x rate / 1000, making charge by percentage / per gram / fixed, each rounded once half-up). Invoice numbers `INV/2026-27/0001` restart each April (`document_sequences`). Issuing takes stock out in the same transaction; cancelling reverses it. PDFs (pdfkit) are made on demand and not stored. |
+| Payments (11) | `/payments`, `/suppliers` | Payments are append-only; mistakes are reversal rows. What a customer or supplier owes is worked out from the rows (`invoice_balances` view), never typed. |
+| Old gold (12) | `/old-gold` | Own ledger (`old_gold_ledger`); credit on an invoice is released if the invoice is cancelled. |
+| Orders (13) | `/orders` | Stages New, In progress, Ready, Delivered (needs an issued invoice, also enforced by a database trigger) or Cancelled (needs a reason, never refunds). The advance held = advance payments minus refunds minus advance applied on invoices (`orderMoney.js`). |
+| Expenses and reports (14) | `/expenses`, `/reports/profit-loss` | Sales = issued invoices without tax; cost of goods = the cost saved on the invoice's `sell` stock movements (exact cost for a piece, weighted average for a pool; reversed sales are not counted); net profit = gross profit - active expenses. Made-to-order lines have no recorded cost and are counted and flagged. Computer-only because profit is private. |
+| Dashboard (15) | `/dashboard` | One read-only answer built from the records (rates, stock, today and month sales, money received, still to receive, orders, old gold held, latest backup). No profit. |
+
+## 9. Windows software checklist
 
 | Software | Status on your PC | Needed for |
 |---|---|---|

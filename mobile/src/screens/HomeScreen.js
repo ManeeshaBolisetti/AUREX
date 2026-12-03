@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import PrimaryButton from '../components/PrimaryButton';
 import PermissionHelp from '../components/PermissionHelp';
+import ShopFigures from '../components/ShopFigures';
 import StatusCard from '../components/StatusCard';
 import { checkShopConnection } from '../api/shopConnection';
 import { requestLocalNetworkAccess } from '../api/localNetwork';
@@ -66,6 +67,8 @@ export default function HomeScreen({ navigation }) {
             <PrimaryButton title="Open Settings" onPress={() => navigation.navigate('Settings')} />
           ) : null}
         </View>
+
+        {state.kind === 'connected' ? <ShopFigures /> : null}
 
         <Text style={styles.note}>
           Records and stock are not saved on this phone. They appear only while connected to the shop computer. Orders, invoices, payments and staff are managed on the shop computer.

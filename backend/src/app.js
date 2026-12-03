@@ -11,8 +11,28 @@ const { userRoutes } = require('./routes/users');
 const { deviceRoutes } = require('./routes/devices');
 const { rateRoutes } = require('./routes/rates');
 const { stockRoutes } = require('./routes/stock');
+const { itemRoutes, categoryRoutes } = require('./routes/items');
+const { customerRoutes } = require('./routes/customers');
+const { invoiceRoutes, estimateRoutes } = require('./routes/invoices');
+const { paymentRoutes } = require('./routes/payments');
+const { supplierRoutes } = require('./routes/suppliers');
+const { oldGoldRoutes } = require('./routes/oldGold');
+const { orderRoutes } = require('./routes/orders');
+const { expenseRoutes, reportRoutes } = require('./routes/expenses');
+const { dashboardRoutes } = require('./routes/dashboard');
 const { backupRoutes } = require('./routes/backups');
 const { createStockService } = require('./services/stock');
+const { createItemService } = require('./services/items');
+const { createCustomerService } = require('./services/customers');
+const { createInvoiceService } = require('./services/invoices');
+const { createEstimateService } = require('./services/estimates');
+const { createPaymentService } = require('./services/payments');
+const { createSupplierService } = require('./services/suppliers');
+const { createOldGoldService } = require('./services/oldGold');
+const { createOrderService } = require('./services/orders');
+const { createExpenseService } = require('./services/expenses');
+const { createReportService } = require('./services/reports');
+const { createDashboardService } = require('./services/dashboard');
 const { createBackupService } = require('./backup/backupService');
 const { HttpError } = require('./utils/httpError');
 
@@ -21,7 +41,8 @@ const { HttpError } = require('./utils/httpError');
 // "auth" can override the login settings in config/auth.js (tests use this).
 // "backup" holds { databaseFile, backupDir, externalDir }. It switches on the backup routes and
 // returns the backup service as app.locals.backups, which server.js uses for the daily backup.
-function createApp(db, { staticDir, auth: authOverrides, backup } = {}) {
+// "photoDir" is the folder where item photos are saved.
+function createApp(db, { staticDir, auth: authOverrides, backup, photoDir } = {}) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -31,6 +52,17 @@ function createApp(db, { staticDir, auth: authOverrides, backup } = {}) {
   const devices = createDeviceService(db, config);
   const middleware = createAuthMiddleware({ auth, devices });
   const stock = createStockService(db, { clock: config.clock });
+  const items = createItemService(db, { clock: config.clock, photoDir });
+  const customers = createCustomerService(db, { clock: config.clock });
+  const invoices = createInvoiceService(db, { clock: config.clock, stock, items });
+  const estimates = createEstimateService(db, { clock: config.clock });
+  const payments = createPaymentService(db, { clock: config.clock });
+  const suppliers = createSupplierService(db, { clock: config.clock });
+  const oldGold = createOldGoldService(db, { clock: config.clock, stock, payments });
+  const orders = createOrderService(db, { clock: config.clock });
+  const expenses = createExpenseService(db, { clock: config.clock });
+  const reports = createReportService(db, { clock: config.clock });
+  const dashboard = createDashboardService(db, { stock, payments, oldGold, clock: config.clock });
 
   // Basic browser protections, and no saving of API answers (they can contain private data).
   app.use((req, res, next) => {
@@ -40,7 +72,10 @@ function createApp(db, { staticDir, auth: authOverrides, backup } = {}) {
     if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
     next();
   });
-  app.use(express.json({ limit: '100kb' }));
+  // Requests are small, except the item photo upload: that route checks the sign-in first and
+  // then reads its own, larger body.
+  const smallJson = express.json({ limit: '100kb' });
+  app.use((req, res, next) => (req.method === 'POST' && /^\/api\/items\/[^/]+\/photo$/.test(req.path) ? next() : smallJson(req, res, next)));
 
   app.get('/health', async (req, res) => {
     try {
@@ -71,6 +106,18 @@ function createApp(db, { staticDir, auth: authOverrides, backup } = {}) {
   app.use('/api/devices', deviceRoutes({ devices, middleware }));
   app.use('/api/rates', rateRoutes({ db, middleware, clock: config.clock }));
   app.use('/api/stock', stockRoutes({ stock, middleware }));
+  app.use('/api/items', itemRoutes({ items, middleware }));
+  app.use('/api/categories', categoryRoutes({ items, middleware }));
+  app.use('/api/customers', customerRoutes({ customers, middleware }));
+  app.use('/api/invoices', invoiceRoutes({ db, invoices, middleware }));
+  app.use('/api/estimates', estimateRoutes({ estimates, middleware }));
+  app.use('/api/payments', paymentRoutes({ payments, middleware }));
+  app.use('/api/suppliers', supplierRoutes({ suppliers, middleware }));
+  app.use('/api/old-gold', oldGoldRoutes({ oldGold, middleware }));
+  app.use('/api/orders', orderRoutes({ orders, middleware }));
+  app.use('/api/expenses', expenseRoutes({ expenses, middleware }));
+  app.use('/api/reports', reportRoutes({ reports, middleware }));
+  app.use('/api/dashboard', dashboardRoutes({ dashboard, middleware }));
   if (backup) {
     const backups = createBackupService(db, { ...backup, clock: config.clock });
     app.locals.backups = backups;

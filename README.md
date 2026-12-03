@@ -4,7 +4,11 @@ A planned jewellery shop system for AUREX: staff will use a browser on approved 
 
 ## Current status
 
-Phase 5 is built: **sign-in and separate accounts** on both the computer website and the phone app, sessions that expire, protection against password guessing, staff management, and the **approved computer** rule for computer-only work. The first account is made with a command on the shop PC (see "Sign-in and accounts" below). Shop features such as stock and orders arrive in later phases; the screen previews are examples only and do not save data.
+Phase 5 is built: **sign-in and separate accounts** on both the computer website and the phone app, sessions that expire, protection against password guessing, staff management, and the **approved computer** rule for computer-only work. The first account is made with a command on the shop PC (see "Sign-in and accounts" below).
+
+Phase 6 is built too: the phone keeps the **last-known rates** and has an **Estimate** tab that works offline; stock changes are **safe against retries and simultaneous edits**; and the shop PC makes **checked daily backups** with an external-drive copy and a tested **restore** (see "Rates, safe stock changes and backups" below).
+
+Phases 7 to 15 are built and pass their automated tests; they wait for your manual test at the end of the round (see "Shop features (Phases 7 to 15)" below). Phases 16 (Tailscale) and 20 (Android build) need your own PC, phone and accounts, and 17 to 19 are not started.
 
 ## What is needed
 
@@ -73,6 +77,52 @@ Run these in the `backend` folder:
 | `npm.cmd run migrate:undo-all` | Undoes everything. **Erases all data; never use once real shop data exists.** |
 
 See [docs/DATABASE.md](./docs/DATABASE.md) for what each table is for and the [Phase 4 manual checklist](./docs/tests/phase-4.md).
+
+## Shop features (Phases 7 to 15)
+
+| Phase | Website page (shop computer) | Phone | Checklist |
+|---|---|---|---|
+| 7 Rates | **Rates**: enter a rate, history | **Rates** tab (enter, current rates) | [phase-7](./docs/tests/phase-7.md) |
+| 8 Stock | **Stock**: items with photos and barcode labels, metal pools, history and reversals | **Stock** tab: list, scan with the camera, add item, photo | [phase-8](./docs/tests/phase-8.md) |
+| 9 Customers | **Customers**: search, account page | **Sales > Customers** (read-only) | [phase-9](./docs/tests/phase-9.md) |
+| 10 Billing | **Estimates**, **Invoices** (numbers like `INV/2026-27/0001`, PDF on demand) | **Sales > Invoices / Estimates** (read-only) | [phase-10](./docs/tests/phase-10.md) |
+| 11 Payments | **Payments**: who owes, history, suppliers; payments on invoices | **Sales > Payments** (read-only) | [phase-11](./docs/tests/phase-11.md) |
+| 12 Old gold | **Old gold**: record, test, credit on an invoice | on the customer's account | [phase-12](./docs/tests/phase-12.md) |
+| 13 Orders | **Orders**: booking, stages, advance, invoice for an order | **Sales > Orders** (read-only) | [phase-13](./docs/tests/phase-13.md) |
+| 14 Expenses and profit | **Reports**: Profit and loss, Expenses (computer only) | none (profit is private) | [phase-14](./docs/tests/phase-14.md) |
+| 15 Dashboard | **Dashboard** figures | **Home** figures | [phase-15](./docs/tests/phase-15.md) |
+
+Before you test, on the shop PC (the first two are needed only once after these phases were added):
+
+```powershell
+cd C:\Users\Maneesha\Desktop\Learnings\shopify\backend
+npm.cmd install
+npm.cmd run migrate
+cd ..\computer
+npm.cmd install
+npm.cmd run build
+cd ..\mobile
+npm.cmd install
+```
+
+Then start the backend (`npm.cmd start` in `backend`) and follow the single combined checklist, [docs/tests/manual-test-phases-7-15.md](./docs/tests/manual-test-phases-7-15.md) (the per-phase files in `docs/tests` hold the same steps). Money is always whole paise and weights whole milligrams; every change is checked, saved in one step and written to the audit history; nothing is deleted (mistakes are cancelled or reversed). Item photos are saved in `database\photos\` (not in git, and not yet part of the SQLite backup; this is dealt with in Phase 17). Backups: `npm.cmd run backup:now`.
+
+## Rates, safe stock changes and backups
+
+Run these on the **shop PC**, in the `backend` folder:
+
+| Command | What it does |
+|---|---|
+| `npm.cmd run rate:add -- <username> <gold or silver> <purity> <rupees per gram>` | Saves a rate (for example `gold 22K 7250.50`) from the PC command line. Normally use the **Rates** page on the website or the **Rates** tab on the phone instead. |
+| `npm.cmd run pool:add -- <username> "<name>" <metal> <purity>` | Makes an empty pool of bulk metal, so the safe stock-change rules can be tried before Phase 8. |
+| `npm.cmd run backup:now` | Makes a backup now, checks it, and copies it to the external drive folder. |
+| `npm.cmd run backup:verify -- <backup file>` | Checks that a backup file is healthy. |
+| `npm.cmd run backup:restore -- <backup file> --to <new file>` | Test restore into a new file; touches nothing real. |
+| `npm.cmd run backup:restore -- <backup file>` | Real restore. The backend must be stopped; you must type `RESTORE`; a safety copy of the current database is saved first. |
+
+The backend makes the **daily backup** itself after `BACKUP_TIME` (default 02:00; if the PC was off it catches up when the backend starts) and retries external-drive copies that failed. Backups go to `backups\` (`BACKUP_DIR`) and are copied to `BACKUP_EXTERNAL_DIR` (for example `E:\AurexBackups`); both are set in `backend\.env` (see `backend\.env.example`). Backups use SQLite's safe backup method, so they can be made while the app is running. They are never uploaded to GitHub. Every backup is recorded in `backups_history` and the audit history; an approved computer can read the history and any problems at `GET /api/backups`, and start one with `POST /api/backups`. See the [Phase 6 manual checklist](./docs/tests/phase-6.md).
+
+Stock changes from the phone carry an **idempotency key** (a code made once per button press) and the **version** of the stock the person was looking at. A repeated request changes nothing twice; a change based on out-of-date stock is refused with `409` and the current numbers; stock never goes below zero.
 
 ## Sign-in and accounts
 

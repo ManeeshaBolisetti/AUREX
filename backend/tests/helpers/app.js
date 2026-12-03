@@ -22,7 +22,8 @@ async function startApp(t, { auth, backup } = {}) {
   const clock = () => new Date(time.now);
 
   const backupOptions = backup && { databaseFile: ctx.databaseFile, backupDir: path.join(ctx.folder, 'backups'), ...backup };
-  const server = createApp(ctx.db, { auth: { clock, ...auth }, backup: backupOptions }).listen(0, '127.0.0.1');
+  const photoDir = path.join(ctx.folder, 'photos');
+  const server = createApp(ctx.db, { auth: { clock, ...auth }, backup: backupOptions, photoDir }).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;

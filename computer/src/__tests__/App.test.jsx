@@ -38,7 +38,7 @@ describe('signing in', () => {
     render(<App />)
     await signIn(user)
 
-    expect(await screen.findByText('Welcome, Priya Sharma. Shop figures arrive in later phases.')).toBeInTheDocument()
+    expect(await screen.findByText('Welcome, Priya Sharma.')).toBeInTheDocument()
     expect(storage.getToken()).toBe('new-token')
     expect(api.calls.find((call) => call.url === '/api/auth/login').body).toEqual({ username: 'priya', password: 'correct horse' })
     expect(api.calls.find((call) => call.url === '/api/auth/me').headers.Authorization).toBe('Bearer new-token')
@@ -116,6 +116,7 @@ describe('keeping a session', () => {
     let up = false
     vi.stubGlobal('fetch', vi.fn(async (url) => {
       if (!up) throw new TypeError('Failed to fetch')
+      if (url === '/api/dashboard') return { ok: false, status: 500, json: async () => ({ error: 'Something went wrong' }) }
       return { ok: true, status: 200, json: async () => (url === '/health' ? healthy.body : me().body) }
     }))
     const user = userEvent.setup()
@@ -379,16 +380,13 @@ describe('menu', () => {
     expect(screen.queryByRole('heading', { name: 'Staff' })).not.toBeInTheDocument()
   })
 
-  test('pages planned for later phases are visible but switched off', async () => {
+  test('every page in the menu can be opened', async () => {
     storage.setToken('token')
     installFakeApi({ 'GET /api/auth/me': me(), 'GET /health': healthy })
     render(<App />)
     await screen.findByText(/Welcome, Priya Sharma/)
 
-    for (const name of ['Stock', 'Orders', 'Estimates', 'Invoices', 'Customers', 'Payments', 'Reports']) {
-      expect(screen.getByRole('button', { name })).toBeDisabled()
-    }
-    for (const name of ['Dashboard', 'Staff', 'Computers']) {
+    for (const name of ['Dashboard', 'Rates', 'Stock', 'Customers', 'Estimates', 'Invoices', 'Orders', 'Payments', 'Old gold', 'Reports', 'Staff', 'Computers']) {
       expect(screen.getByRole('button', { name })).toBeEnabled()
     }
   })

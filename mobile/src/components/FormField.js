@@ -2,7 +2,8 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors } from '../theme/colors';
 
 // A label with a text box. Extra props (secureTextEntry, autoCapitalize...) go to the text box.
-export default function FormField({ label, hint, ...inputProps }) {
+// "error" shows a problem in red under the box.
+export default function FormField({ label, hint, error, ...inputProps }) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -14,6 +15,7 @@ export default function FormField({ label, hint, ...inputProps }) {
         autoCorrect={false}
         {...inputProps}
       />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
@@ -33,4 +35,5 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   hint: { color: colors.mutedText, fontSize: 12, lineHeight: 18 },
+  error: { color: colors.danger, fontSize: 12, lineHeight: 18, fontWeight: '600' },
 });

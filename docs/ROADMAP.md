@@ -6,7 +6,11 @@ Each phase is done only when: it runs, tests pass (real output), the user confir
 
 Database decision (26 November 2026): SQLite replaces PostgreSQL because administrator access is not available to install a database server.
 
-Phase 1, 2, 3 and 4 are done (user confirmed). Phase 5 is built and automated tests pass; it is waiting for the user's manual check in `docs/tests/phase-5.md`. Do not start Phase 6 until the user confirms Phase 5.
+Phase 1, 2, 3, 4, 5 and 6 are done (user confirmed Phase 6 on 30 November 2026). From now on the user names a range of phases per round (user decision, 30 November 2026): round 1 is Phases 7 to 15, tested manually by the user at the end. Phases 7 to 15 are built and their automated tests pass; they wait for the user's manual checklists (`docs/tests/phase-7.md` to `phase-15.md`). Each phase still gets its own automated tests and its own checklist in `docs/tests/`. Phases 16 (Tailscale) and 20 (Android build) need the user's own PC, phone and build account.
+
+Phase 7 decisions (30 November 2026, user confirmed): rates can be entered from the computer website and from the connected phone (never queued offline); entering a second rate for the same metal, purity and date is allowed, the newest entry wins and both stay in history; a rate cannot be dated in the future.
+
+Phase 6 decisions (27 November 2026, user confirmed): the rate cache lives in the phone's ordinary app storage (AsyncStorage, already installed) because it is one small list, not in expo-sqlite; a small reusable "safe change" pattern (idempotency key + expected version) is built now and proven on a minimal pooled-stock adjust route, and Phase 8 reuses it; the backend schedules the daily backup itself (no Windows Task Scheduler); rates are entered with the server command `rate:add` until Phase 7 adds the rate screen. Still to do for backups in Phase 17: website screens and on-screen alerts for backup history and external-copy failures (Phase 6 records them in `backups_history`, the audit history and the backend window, and serves them at `GET /api/backups`).
 
 | # | Phase | Done when |
 |---|-------|-----------|

@@ -26,7 +26,23 @@
     "plugins": [
       "expo-font",
       "expo-secure-store",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "AUREX uses the camera to scan item barcodes and to take item photos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "AUREX uses the camera to take item photos.",
+          "photosPermission": "AUREX lets you choose an item photo from your gallery.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

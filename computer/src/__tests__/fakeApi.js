@@ -18,7 +18,7 @@ export function installFakeApi(routes) {
     const handler = routes[`${method} ${url}`]
     const answer = typeof handler === 'function' ? handler(call) : handler
     const { status, body: answerBody } = answer || fail(404, `No pretend answer for ${method} ${url}`)
-    return { ok: status < 400, status, json: async () => answerBody }
+    return { ok: status < 400, status, json: async () => answerBody, blob: async () => (answerBody instanceof Blob ? answerBody : new Blob([JSON.stringify(answerBody)])) }
   })
   vi.stubGlobal('fetch', fetchMock)
   return { calls, fetchMock, count: (method, url) => calls.filter((call) => call.method === method && call.url === url).length }

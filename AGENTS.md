@@ -15,14 +15,14 @@ Full requirements: `docs/SPEC.md`. Phase plan: `docs/ROADMAP.md`. Architecture: 
 - Check Expo compatibility (`npx expo install`) before adding mobile packages.
 
 ## Workflow
-1. Work one phase at a time from `docs/ROADMAP.md`. Plan first, then implement.
-2. Do not start the next phase until the user confirms the current one works.
+1. Work from `docs/ROADMAP.md` in the range of phases the user names for each round (30 November 2026: phases 8 to 15 in one round; 16 and 20 need the user's own PC, phone and build account). Plan first, then implement. All design questions for the range are asked in one round before building. Build and fully test (real automated tests) one phase at a time inside the round, and never start the next phase while the automated tests of the current one fail.
+2. Do not start the next round until the user confirms the current round works.
 3. Every phase ends with: how to run it, real automated test results, a short "what we built and why", and a **Manual Test Checklist** for the user (see below).
 4. Never invent test results. Run tests and report actual output.
 5. Keep code simple; no unnecessary architecture. Reusable components. Keep mobile, backend and database separate.
 6. After a working phase, remind the user to commit with git.
 
-## Manual Test Checklist (required at the end of every phase)
+## Manual Test Checklist (required for every phase; in a batch, put all phases in ONE combined file, e.g. `docs/tests/manual-test-phases-7-15.md`, with one setup + automated-test step at the top, so the user tests everything together at the end)
 Give the user numbered steps they can follow without technical knowledge, each with:
 - **Do:** the exact PowerShell command or tap/click action.
 - **Expect:** the exact output or screen result that means success.
@@ -39,6 +39,9 @@ Include a "break it on purpose" step (wrong password, offline mode, duplicate su
 - Every important change writes an audit log row. Normal users cannot edit or delete audit rows; enforce this with database triggers that block updates and deletes on the audit table.
 - Passwords are stored only as scrypt hashes; session tokens, computer keys and pairing codes only as hashes. Never put any of them, or a password, in an audit row, a log or an API answer. Usernames are stored in lower case.
 - Computer-only actions (orders, invoices, payments, staff and computer management) must use `requireLogin()` and `requireApprovedComputer` in the backend; never rely on hidden buttons or on what the app says about its device.
+- Any change that can be retried or edited at the same time (all stock changes) must carry an `idempotencyKey` and the `expectedVersion` of the row, and be applied in one transaction: a repeat returns the earlier result, an out-of-date version is a `409` with the current values (see `backend/src/services/stock.js`). Mobile stock changes are never queued offline.
+- Rounding rule (everywhere money is calculated): round each multiplication or percentage result once to the nearest paisa, half rounds up, then add the rounded amounts (`mobile/src/calc/estimate.js`).
+- Backups use SQLite's backup method (never a file copy), are verified, copied to the external drive folder and recorded in `backups_history` and the audit history. Restore is a server command only, with the backend stopped.
 - Server is the source of truth. Detect sync conflicts; never silently overwrite stock, payments or bills.
 - Do not assume GST/tax rules. Tax stays optional and configurable.
 - No DB passwords or secrets in the mobile app or in git (use `.env`, listed in `.gitignore`).

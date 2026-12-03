@@ -19,13 +19,17 @@ function loadConfig(env = process.env) {
   const backupDir = path.resolve(projectRoot, env.BACKUP_DIR || 'backups');
   const backupExternalDir = env.BACKUP_EXTERNAL_DIR ? path.resolve(projectRoot, env.BACKUP_EXTERNAL_DIR) : null;
 
+  // Where item photos are saved (one file per item). Not part of the SQLite backup: copy this
+  // folder too (Phase 17 adds it to the backup).
+  const photoDir = path.resolve(projectRoot, env.PHOTO_DIR || 'database/photos');
+
   // The time of day (24-hour, PC clock) when the daily backup is due.
   const backupTime = env.BACKUP_TIME || '02:00';
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(backupTime)) {
     throw new Error(`BACKUP_TIME must look like 02:00 (got "${env.BACKUP_TIME}")`);
   }
 
-  return { port, databaseFile, backupDir, backupExternalDir, backupTime };
+  return { port, databaseFile, backupDir, backupExternalDir, backupTime, photoDir };
 }
 
 module.exports = { loadConfig, projectRoot };

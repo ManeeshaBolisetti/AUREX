@@ -30,7 +30,7 @@ export function setSessionEndedHandler(handler) {
 
 // Sends a request to the backend with the saved keys. Returns the answer as an object, or
 // throws an ApiError.
-export async function apiRequest(path, { method = 'GET', body, fetchFn = fetch, timeoutMs = 15000 } = {}) {
+export async function apiRequest(path, { method = 'GET', body, fetchFn = fetch, timeoutMs = 15000, responseType = 'json' } = {}) {
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const token = storage.getToken()
@@ -56,7 +56,8 @@ export async function apiRequest(path, { method = 'GET', body, fetchFn = fetch, 
 
   let data = null
   try {
-    data = await response.json()
+    // A picture is returned as a file instead of text.
+    data = responseType === 'blob' && response.ok ? await response.blob() : await response.json()
   } catch {
     // An answer without a body is fine for errors we can still describe below.
   }

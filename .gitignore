@@ -6,5 +6,6 @@ database/*.sqlite
 database/*.sqlite-wal
 database/*.sqlite-shm
 database/*.db
+database/photos/
 *.log
 .expo/

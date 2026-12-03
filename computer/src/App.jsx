@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { AuthProvider } from './auth/AuthProvider'
 import { useAuth } from './auth/useAuth'
 import LoginPage from './pages/LoginPage'
@@ -6,16 +6,28 @@ import ChangePasswordPage from './pages/ChangePasswordPage'
 import DashboardPage from './pages/DashboardPage'
 import StaffPage from './pages/StaffPage'
 import ComputersPage from './pages/ComputersPage'
+import RatesPage from './pages/RatesPage'
+import StockPage from './pages/StockPage'
+import CustomersPage from './pages/CustomersPage'
+import EstimatesPage from './pages/EstimatesPage'
+import InvoicesPage from './pages/InvoicesPage'
+import PaymentsPage from './pages/PaymentsPage'
+import OldGoldPage from './pages/OldGoldPage'
+import OrdersPage from './pages/OrdersPage'
+import ReportsPage from './pages/ReportsPage'
 
-// Pages that work now, and pages planned for later phases (shown but switched off).
-const livePages = ['Dashboard', 'Staff', 'Computers']
-const laterPages = ['Stock', 'Orders', 'Estimates', 'Invoices', 'Customers', 'Payments', 'Reports']
+// The pages in the main menu.
+const pages = ['Dashboard', 'Rates', 'Stock', 'Customers', 'Estimates', 'Invoices', 'Orders', 'Payments', 'Old gold', 'Reports', 'Staff', 'Computers']
 
 // Everything a signed-in person sees. It only exists while someone is signed in, so each new
 // sign-in starts on the Dashboard and never shows the previous person's page.
 function Workspace() {
   const { user, logout } = useAuth()
   const [page, setPage] = useState('Dashboard')
+  // An estimate that was turned into an invoice waits here until the Invoices page picks it up.
+  const [invoiceDraft, setInvoiceDraft] = useState(null)
+  const clearDraft = useCallback(() => setInvoiceDraft(null), [])
+  const makeInvoice = useCallback((draft) => { setInvoiceDraft(draft); setPage('Invoices') }, [])
 
   return (
     <div className="layout">
@@ -26,13 +38,8 @@ function Workspace() {
         </div>
         <div className="tagline">SHOP MANAGER</div>
         <nav aria-label="Main menu">
-          {livePages.map((name) => (
+          {pages.map((name) => (
             <button key={name} type="button" className={name === page ? 'nav-item active' : 'nav-item'} onClick={() => setPage(name)}>
-              {name}
-            </button>
-          ))}
-          {laterPages.map((name) => (
-            <button key={name} type="button" className="nav-item" disabled>
               {name}
             </button>
           ))}
@@ -46,6 +53,15 @@ function Workspace() {
 
       <main>
         {page === 'Dashboard' && <DashboardPage />}
+        {page === 'Rates' && <RatesPage />}
+        {page === 'Stock' && <StockPage />}
+        {page === 'Customers' && <CustomersPage />}
+        {page === 'Estimates' && <EstimatesPage onMakeInvoice={makeInvoice} />}
+        {page === 'Invoices' && <InvoicesPage draft={invoiceDraft} onDraftUsed={clearDraft} />}
+        {page === 'Orders' && <OrdersPage onMakeInvoice={makeInvoice} />}
+        {page === 'Payments' && <PaymentsPage />}
+        {page === 'Old gold' && <OldGoldPage />}
+        {page === 'Reports' && <ReportsPage />}
         {page === 'Staff' && <StaffPage />}
         {page === 'Computers' && <ComputersPage />}
         {page === 'Account' && (
