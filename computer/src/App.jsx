@@ -17,10 +17,15 @@ import OrdersPage from './pages/OrdersPage'
 import ReportsPage from './pages/ReportsPage'
 import BackupsPage from './pages/BackupsPage'
 import AuditPage from './pages/AuditPage'
+import AssistantPage from './pages/AssistantPage'
 import BackupBanner from './components/BackupBanner'
+import { newLineKey } from './components/billing/buildLines'
+
+// A stock piece found by the assistant, as a line on the invoice screen (same shape as a piece added by hand).
+const newDraftLine = (line) => ({ key: newLineKey(), rateText: '', makingMethod: 'percentage', makingText: '', kind: 'item', ...line })
 
 // The pages in the main menu.
-const pages = ['Dashboard', 'Rates', 'Stock', 'Customers', 'Estimates', 'Invoices', 'Orders', 'Payments', 'Old gold', 'Reports', 'Backups', 'Audit history', 'Staff', 'Computers']
+const pages = ['Dashboard', 'Assistant', 'Rates', 'Stock', 'Customers', 'Estimates', 'Invoices', 'Orders', 'Payments', 'Old gold', 'Reports', 'Backups', 'Audit history', 'Staff', 'Computers']
 
 // Everything a signed-in person sees. It only exists while someone is signed in, so each new
 // sign-in starts on the Dashboard and never shows the previous person's page.
@@ -31,6 +36,19 @@ function Workspace() {
   const [invoiceDraft, setInvoiceDraft] = useState(null)
   const clearDraft = useCallback(() => setInvoiceDraft(null), [])
   const makeInvoice = useCallback((draft) => { setInvoiceDraft(draft); setPage('Invoices') }, [])
+  // The assistant's conversation lives here so it is still there when you come back to the page.
+  const [chatMessages, setChatMessages] = useState([])
+  const [orderDraft, setOrderDraft] = useState(null)
+  const clearOrderDraft = useCallback(() => setOrderDraft(null), [])
+  // A draft prepared by the assistant opens the normal invoice or order screen, filled in.
+  const openAssistantDraft = useCallback((draft) => {
+    if (draft.kind === 'invoice') {
+      makeInvoice({ customer: draft.customer, notes: draft.notes, lines: draft.lines.map((line) => newDraftLine(line)) })
+    } else {
+      setOrderDraft(draft)
+      setPage('Orders')
+    }
+  }, [makeInvoice])
 
   return (
     <div className="layout">
@@ -57,12 +75,13 @@ function Workspace() {
       <main>
         {computerApproved && page !== 'Backups' && <BackupBanner onOpen={() => setPage('Backups')} />}
         {page === 'Dashboard' && <DashboardPage />}
+        {page === 'Assistant' && <AssistantPage chat={{ messages: chatMessages, setMessages: setChatMessages }} onOpenDraft={openAssistantDraft} />}
         {page === 'Rates' && <RatesPage />}
         {page === 'Stock' && <StockPage />}
         {page === 'Customers' && <CustomersPage />}
         {page === 'Estimates' && <EstimatesPage onMakeInvoice={makeInvoice} />}
         {page === 'Invoices' && <InvoicesPage draft={invoiceDraft} onDraftUsed={clearDraft} />}
-        {page === 'Orders' && <OrdersPage onMakeInvoice={makeInvoice} />}
+        {page === 'Orders' && <OrdersPage onMakeInvoice={makeInvoice} draft={orderDraft} onDraftUsed={clearOrderDraft} />}
         {page === 'Payments' && <PaymentsPage />}
         {page === 'Old gold' && <OldGoldPage />}
         {page === 'Reports' && <ReportsPage />}

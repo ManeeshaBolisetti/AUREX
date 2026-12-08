@@ -7,6 +7,7 @@ import { EstimateTab } from '../screens/EstimateScreen';
 import { RatesTab } from '../screens/RatesScreen';
 import StockScreen from '../screens/stock/StockScreen';
 import SalesScreen from '../screens/sales/SalesScreen';
+import AssistantScreen from '../screens/AssistantScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import LoginScreen from '../screens/LoginScreen';
 import ServerAddressScreen from '../screens/ServerAddressScreen';
@@ -29,6 +30,7 @@ const icons = {
   Stock: ['cube', 'cube-outline'],
   Sales: ['receipt', 'receipt-outline'],
   Estimate: ['calculator', 'calculator-outline'],
+  Assistant: ['chatbubbles', 'chatbubbles-outline'],
   Settings: ['settings', 'settings-outline'],
 };
 
@@ -50,6 +52,7 @@ function Tabs() {
       <Tab.Screen name="Stock" component={StockScreen} />
       <Tab.Screen name="Sales" component={SalesScreen} />
       <Tab.Screen name="Estimate" component={EstimateTab} />
+      <Tab.Screen name="Assistant" component={AssistantScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   );

@@ -1,0 +1,59 @@
+[MUSIC PLAYING] ROGER MARTINEZ: So what if someone challenges you to a game of, is it Gen AI or not?
+00:12
+I've got your back.
+00:14
+This illustration shows a good way to distinguish between what is Gen AI and what is not.
+00:21
+It is not Gen AI when the output, or y, or label, is a number or a class.
+00:28
+For example, spam or not spam, or a probability.
+00:33
+It is Gen AI when the output is natural language, like speech or text, audio, or an image like Fred from before, for example.
+00:43
+Let's get a little mathy to really show the difference.
+00:47
+Visualizing this mathematically would look like this.
+00:50
+If you haven't seen this for a while, the y equals f of x equation calculates the dependent output of a process given different inputs.
+00:58
+The y stands for the model output.
+01:01
+The f embodies the function used in the calculation or model, and the x represents the input or inputs used for the formula.
+01:10
+As a reminder, inputs are the data, like comma-separated value files, text files, audio files, or image files, like Fred.
+01:20
+So the model output is a function of all the inputs.
+01:24
+If the y is a number, like predicted sales, it is not generative AI.
+01:30
+If y is a sentence, like define sales, it is generative, as the question would elicit a text response.
+01:39
+The response will be based on all the massive large data the model was already trained on.
+01:45
+So the traditional ML supervised learning process takes training code and labeled data to build a model.
+01:52
+Depending on the use case or problem, the model can give you a prediction, classify something, or cluster something.
+01:59
+Now, let's check out how much more robust the generative AI process is in comparison.
+02:06
+The generative AI process can take training code, labeled data, and unlabeled data of all data types and build a foundation model.
+02:15
+The foundation model can then generate new content.
+02:18
+It can generate text, code, images, audio, video, and more.
+02:25
+We've come a long way from traditional programming to neural networks to generative models.
+02:31
+In traditional programming, we used to have to hard code the rules for distinguishing a cat-- type, animal; legs, four; ears, two; fur, yes; likes, yarn, catnip; dislikes, Fred.
+02:49
+In the wave of neural networks, we could give the networks pictures of cats and dogs and ask, is this a cat?
+02:56
+And it would predict a cat or not a cat.
+02:59
+What's really cool is that in the generative wave, we, as users, can generate our own content, whether it be text, images, audio, video, or more.
+03:09
+For example, models like Gemini, Google's multimodal AI model, or LaMDA, language model for dialogue applications, ingest very, very large data from multiple sources across the
+03:19
+internet and build foundation language models we can use simply by asking a question, whether typing it into a prompt, or verbally talking into the prompt itself.
+03:30
+So when you ask it, what's a cat, it can give you everything it's learned about a cat.

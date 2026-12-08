@@ -9,20 +9,22 @@ import { useAuth } from '../auth/useAuth'
 import { formatDate, formatRupees } from '../money'
 
 // Orders: pending (new, in progress, ready) and completed (delivered, cancelled) are shown apart.
-// Orders are booked and changed on an approved shop computer only.
-export default function OrdersPage({ onMakeInvoice }) {
+// Orders are booked and changed on an approved shop computer only. "draft" is a new order the\r\n// assistant prepared (customer, notes, delivery date): it opens the New order screen filled in.
+export default function OrdersPage({ onMakeInvoice, draft, onDraftUsed }) {
   const { computerApproved } = useAuth()
   if (!computerApproved) return <PairComputerForm />
-  return <OrdersWork onMakeInvoice={onMakeInvoice} />
+  return <OrdersWork onMakeInvoice={onMakeInvoice} draft={draft} onDraftUsed={onDraftUsed} />
 }
 
-function OrdersWork({ onMakeInvoice }) {
-  const [view, setView] = useState({ name: 'list' })
+function OrdersWork({ onMakeInvoice, draft, onDraftUsed }) {
+  const [view, setView] = useState(draft ? { name: 'new', initial: draft } : { name: 'list' })
   const [group, setGroup] = useState('pending')
   const [search, setSearch] = useState('')
   const [orders, setOrders] = useState(null)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => { if (draft && onDraftUsed) onDraftUsed() }, [draft, onDraftUsed])
 
   useEffect(() => {
     if (view.name !== 'list') return undefined
@@ -36,7 +38,7 @@ function OrdersWork({ onMakeInvoice }) {
   }, [view.name, group, search, reloadKey])
 
   const changed = () => setReloadKey((key) => key + 1)
-  if (view.name === 'new') return <OrderForm onCancel={() => setView({ name: 'list' })} onSaved={(result) => { changed(); setView({ name: 'detail', id: result.order.id }) }} />
+  if (view.name === 'new') return <OrderForm initial={view.initial} onCancel={() => setView({ name: 'list' })} onSaved={(result) => { changed(); setView({ name: 'detail', id: result.order.id }) }} />
   if (view.name === 'detail') return <OrderDetail key={view.id} id={view.id} onBack={() => setView({ name: 'list' })} onChanged={changed} onMakeInvoice={onMakeInvoice} />
 
   return (

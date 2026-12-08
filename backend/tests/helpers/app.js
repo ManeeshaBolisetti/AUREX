@@ -16,14 +16,15 @@ const DAY = 24 * HOUR;
 // which lets tests check expiry without waiting hours.
 // With { backup: {...} } the backup routes are switched on; backups go to a folder inside the
 // throwaway folder, and "externalDir" (optional) stands in for the external drive.
-async function startApp(t, { auth, backup } = {}) {
+// With { ai: { llm } } the AI assistant uses the given fake model instead of Ollama.
+async function startApp(t, { auth, backup, ai } = {}) {
   const ctx = await setupDatabase(t);
   const time = { now: new Date('2026-11-27T05:00:00.000Z') };
   const clock = () => new Date(time.now);
 
   const backupOptions = backup && { databaseFile: ctx.databaseFile, backupDir: path.join(ctx.folder, 'backups'), ...backup };
   const photoDir = path.join(ctx.folder, 'photos');
-  const server = createApp(ctx.db, { auth: { clock, ...auth }, backup: backupOptions, photoDir }).listen(0, '127.0.0.1');
+  const server = createApp(ctx.db, { auth: { clock, ...auth }, backup: backupOptions, photoDir, ai }).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;

@@ -22,6 +22,7 @@ const { expenseRoutes, reportRoutes } = require('./routes/expenses');
 const { dashboardRoutes } = require('./routes/dashboard');
 const { backupRoutes } = require('./routes/backups');
 const { auditRoutes } = require('./routes/audit');
+const { chatRoutes } = require('./routes/chat');
 const { createAuditHistoryService } = require('./services/auditHistory');
 const { createStockService } = require('./services/stock');
 const { createItemService } = require('./services/items');
@@ -37,6 +38,9 @@ const { createReportService } = require('./services/reports');
 const { createReportTableService } = require('./services/reportTables');
 const { createDashboardService } = require('./services/dashboard');
 const { createBackupService } = require('./backup/backupService');
+const { createOllamaClient } = require('./services/chat/ollama');
+const { createTools } = require('./services/chat/tools');
+const { createChatService } = require('./services/chat/chat');
 const { HttpError } = require('./utils/httpError');
 
 // Builds the Express app. The database is passed in so tests can use their own.
@@ -45,7 +49,8 @@ const { HttpError } = require('./utils/httpError');
 // "backup" holds { databaseFile, backupDir, externalDir }. It switches on the backup routes and
 // returns the backup service as app.locals.backups, which server.js uses for the daily backup.
 // "photoDir" is the folder where item photos are saved.
-function createApp(db, { staticDir, auth: authOverrides, backup, photoDir } = {}) {
+// "ai" can hold { llm }: the AI model client (tests pass a fake one; the real one talks to Ollama).
+function createApp(db, { staticDir, auth: authOverrides, backup, photoDir, ai } = {}) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -68,6 +73,12 @@ function createApp(db, { staticDir, auth: authOverrides, backup, photoDir } = {}
   const auditHistory = createAuditHistoryService(db);
   const reportTables = createReportTableService(db, { reports, payments, stock, audit: auditHistory, clock: config.clock });
   const dashboard = createDashboardService(db, { stock, payments, oldGold, clock: config.clock });
+
+  const llm = (ai && ai.llm) || createOllamaClient();
+  const chat = createChatService({
+    llm, db, clock: config.clock,
+    tools: createTools({ db, stock, items, customers, payments, oldGold, orders, reports, clock: config.clock }),
+  });
 
   // Basic browser protections, and no saving of API answers (they can contain private data).
   app.use((req, res, next) => {
@@ -129,6 +140,7 @@ function createApp(db, { staticDir, auth: authOverrides, backup, photoDir } = {}
     app.use('/api/backups', backupRoutes({ backups, middleware }));
   }
   app.use('/api/audit', auditRoutes({ audit: auditHistory, middleware }));
+  app.use('/api/chat', chatRoutes({ chat, llm, middleware, clock: config.clock }));
 
   const indexFile = staticDir && path.join(staticDir, 'index.html');
   if (indexFile && fs.existsSync(indexFile)) {

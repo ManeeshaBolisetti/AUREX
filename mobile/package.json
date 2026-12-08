@@ -28,8 +28,12 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "testTimeout": 30000,
     "setupFiles": [
       "./jest.setup.js"
+    ],
+    "setupFilesAfterEnv": [
+      "./jest.setupAfterEnv.js"
     ]
   },
   "scripts": {

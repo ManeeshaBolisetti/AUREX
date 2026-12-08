@@ -179,3 +179,23 @@ code { font-family: 'Consolas', monospace; background: #f1efe9; padding: 1px 5px
 .figure-label { color: #8b8579; font-size: 12px; font-weight: 600; }
 .figure-value { margin-top: 6px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .figure-note { margin-top: 4px; color: #8b8579; font-size: 12px; }
+
+/* Assistant (AI chat) */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chat-log { min-height: 260px; max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+.chat-examples { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 8px 12px; border: 1px solid #ddd9ce; border-radius: 20px; background: #fff; color: #5e594f; font: inherit; font-size: 13px; cursor: pointer; }
+.chip:hover:not(:disabled) { border-color: #ae8737; color: #7a5d1f; }
+.chat-message { max-width: 80%; padding: 10px 14px; border-radius: 12px; line-height: 1.5; }
+.chat-message p { margin: 0; white-space: pre-wrap; }
+.chat-message .hint { margin-top: 6px; }
+.chat-user { align-self: flex-end; background: #f6efdc; }
+.chat-assistant { align-self: flex-start; background: #f4f2ec; }
+.chat-error { background: #f8ece9; color: #8c3f33; }
+.chat-card { margin-top: 10px; padding: 12px; background: #fff; border: 1px solid #ddd9ce; border-radius: 8px; }
+.chat-card .row-actions { margin-top: 10px; }
+.chat-wait { align-self: flex-start; }
+.chat-form { display: flex; gap: 8px; margin-top: 14px; }
+.chat-form input { flex: 1; padding: 11px 12px; border: 1px solid #ddd9ce; border-radius: 8px; font: inherit; }
+.chat-form input:focus-visible { outline: 2px solid #ae8737; }
+.button.listening { border-color: #a45b50; color: #a45b50; }

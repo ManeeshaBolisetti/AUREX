@@ -8,7 +8,7 @@ Database decision (26 November 2026): SQLite replaces PostgreSQL because adminis
 
 Phase 1, 2, 3, 4, 5 and 6 are done (user confirmed Phase 6 on 30 November 2026). From now on the user names a range of phases per round (user decision, 30 November 2026): round 1 was Phases 7 to 15. **The user manually tested Phases 7 to 15 and confirmed they work (3 December 2026).** Each phase has its own automated tests and its own checklist in `docs/tests/`.
 
-Round 2 (3 December 2026): the user asked for Phases 16 to 20 but then decided to do **only Phases 17, 18 and 19** now. Phase 16 (Tailscale) is skipped for now: the system stays on the shop Wi-Fi and "no need to go offline / remote yet". Phase 20 (Android build) is also left for later (it needs the user's phone and an Expo account; the decision was to use an EAS cloud build, a free Expo account). Phases 17 to 19 are built and their automated tests pass; they wait for the user's manual checklist `docs/tests/manual-test-phases-17-19.md`.
+Round 2 (3 December 2026): the user asked for Phases 16 to 20 but then decided to do **only Phases 17, 18 and 19** now. Phase 16 (Tailscale) is skipped for now: the system stays on the shop Wi-Fi and "no need to go offline / remote yet". Phase 20 (Android build) is also left for later (it needs the user's phone and an Expo account; the decision was to use an EAS cloud build, a free Expo account). Phases 17 to 19 are built, their automated tests pass, and **the user manually tested them and confirmed they work (3 December 2026)**.
 
 Round 2 decisions (3 December 2026, user confirmed): Excel files are made with `exceljs`; PDFs reuse `pdfkit` (already used for invoices). Reports with Excel and PDF export: sales, stock (by item and by weight), expenses (list, by day, month or year), profit and loss, customer dues, payments, old gold, orders and the audit history.
 
@@ -34,10 +34,11 @@ Phase 6 decisions (27 November 2026, user confirmed): the rate cache lives in th
 | 14 | Expenses, Profit & Loss | Verified against hand-calculated examples |
 | 15 | Dashboard | Values come from DB records only |
 | 16 | Tailscale remote access | Phone on mobile data reaches the PC. **Skipped for now (user decision, 3 December 2026).** |
-| 17 | Audit and backup/restore improvements | Audit history and backup verification are reviewed; restore tested on a fresh database; external-copy failure alerts verified. **Built; waiting for the manual checklist.** |
-| 18 | Reports, Excel/PDF | Exports match the screen. **Built; waiting for the manual checklist.** |
-| 19 | Multi-user, security and financial testing | All tests pass. **Built; waiting for the manual checklist.** |
+| 17 | Audit and backup/restore improvements | Audit history and backup verification are reviewed; restore tested on a fresh database; external-copy failure alerts verified. **Built and manually confirmed (3 December 2026).** |
+| 18 | Reports, Excel/PDF | Exports match the screen. **Built and manually confirmed (3 December 2026).** |
+| 19 | Multi-user, security and financial testing | All tests pass. **Built and manually confirmed (3 December 2026).** |
 | 20 | Production Android build (iOS later) | APK installs on all staff phones. **Not started (later; EAS cloud build chosen).** |
+| 22 | AI assistant (chat, local Ollama) | Ask in plain English about rates, stock, sales, orders and (computer only) profit; the computer can also prepare a rate, an invoice draft or an order draft that the person confirms or finishes. Runs on the shop PC with no internet and no cost. **Built; waiting for the manual checklist `docs/tests/phase-22.md`.** |
 
 Changes from the original order: database design moved before authentication; Phase 6 now covers the limited rate cache, safe online changes and basic backup/restore instead of an offline transaction queue; network test (Wi-Fi) happens in Phase 3; dashboard moved after the data it reads exists. The computer browser interface is built alongside the mobile interface as the relevant features are implemented. Each business feature records its important changes in the audit history from the start.
 

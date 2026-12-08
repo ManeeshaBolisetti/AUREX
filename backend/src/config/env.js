@@ -36,7 +36,16 @@ function loadConfig(env = process.env) {
     throw new Error(`BACKUP_KEEP_DAYS must be a whole number of 7 or more (got "${env.BACKUP_KEEP_DAYS}")`);
   }
 
-  return { port, databaseFile, backupDir, backupExternalDir, backupTime, backupKeepDays, photoDir };
+  // The AI assistant runs on Ollama on this same PC. Keep the address on this PC (127.0.0.1) so
+  // shop data is never sent to another computer.
+  const ollamaUrl = env.OLLAMA_URL || 'http://127.0.0.1:11434';
+  const ollamaModel = env.OLLAMA_MODEL || 'qwen2.5:3b';
+  const ollamaTimeoutMs = Number(env.OLLAMA_TIMEOUT_SECONDS || 120) * 1000;
+  if (!Number.isFinite(ollamaTimeoutMs) || ollamaTimeoutMs < 5000) {
+    throw new Error(`OLLAMA_TIMEOUT_SECONDS must be a number of 5 or more (got "${env.OLLAMA_TIMEOUT_SECONDS}")`);
+  }
+
+  return { port, databaseFile, backupDir, backupExternalDir, backupTime, backupKeepDays, photoDir, ollamaUrl, ollamaModel, ollamaTimeoutMs };
 }
 
 module.exports = { loadConfig, projectRoot };

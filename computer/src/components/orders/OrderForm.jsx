@@ -10,12 +10,13 @@ import { useRequestCode } from '../../useRequestCode'
 
 // Books a new order: the customer, one or more items (each with a fixed or estimated price), the
 // expected delivery date and, if the customer pays one, an advance. Nothing is added to stock.
-export default function OrderForm({ onSaved, onCancel }) {
-  const [customer, setCustomer] = useState(null)
+// "initial" can carry a customer, notes and delivery date prepared by the assistant.
+export default function OrderForm({ initial = {}, onSaved, onCancel }) {
+  const [customer, setCustomer] = useState(initial.customer || null)
   const [items, setItems] = useState([])
   const [purities, setPurities] = useState([])
-  const [delivery, setDelivery] = useState('')
-  const [notes, setNotes] = useState('')
+  const [delivery, setDelivery] = useState(initial.deliveryDate || '')
+  const [notes, setNotes] = useState(initial.notes || '')
   const [advance, setAdvance] = useState({ amount: '', method: 'cash', reference: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
